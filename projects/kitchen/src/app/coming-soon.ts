@@ -24,8 +24,8 @@ export const appConfigEx: ApplicationConfig = {
   ],
 };
 
-// December 2, 2026 10:00:00 AM Panama time (UTC-5) -> 15:00:00 UTC
-export const KITCHEN_RELEASE_TIMESTAMP = new Date('2026-12-02T10:00:00-05:00').getTime();
+// January 6, 2027 10:00:00 AM Panama time (UTC-5) -> 15:00:00 UTC
+export const KITCHEN_RELEASE_TIMESTAMP = new Date('2027-01-06T10:00:00-05:00').getTime();
 
 export interface TimeSyncState {
   initialServerTime: number;
@@ -200,13 +200,13 @@ export async function isLive(fetchFn: typeof fetch = fetch): Promise<boolean> {
         <!-- Subtitle -->
         <p class="text-base sm:text-lg text-white/70 max-w-xl mx-auto mb-10 leading-relaxed">
           We are crafting an elevated culinary collection with handcrafted recipes, pairing guides,
-          and kitchen stories. Doors unlock December 2, 2026 at 10:00 AM.
+          and kitchen stories. Doors unlock January 6, 2027 at 10:00 AM.
         </p>
 
         @if (!countdown().isReleased) {
           <!-- Screen reader announcement (avoids repetitive per-second vocalization) -->
           <p class="sr-only" aria-live="polite">
-            The Kitchen opens on December 2, 2026 at 10:00 AM. {{ countdown().days }} days,
+            The Kitchen opens on January 6, 2027 at 10:00 AM. {{ countdown().days }} days,
             {{ countdown().hours }} hours, and {{ countdown().minutes }} minutes remaining.
           </p>
 
