@@ -70,6 +70,27 @@ export const CONFIG: AppConfig = {
   KitchenHome: DEFAULT_KITCHEN_HOME_SETTINGS,
 };
 
+function isAllowedKitchenIp(req: VercelRequest): boolean {
+  const allowed = (process.env['KITCHEN_ALLOWED_IP'] ?? '')
+    .split(',')
+    .map((ip) => ip.trim().replace(/^::ffff:/i, ''))
+    .filter(Boolean);
+  if (allowed.length === 0) {
+    return false;
+  }
+  const forwarded =
+    req.headers?.['x-vercel-forwarded-for'] ??
+    req.headers?.['x-real-ip'] ??
+    req.headers?.['x-forwarded-for'] ??
+    req.socket?.remoteAddress;
+  const rawIp = Array.isArray(forwarded) ? forwarded[0] : forwarded;
+  const clientIp = rawIp
+    ?.split(',')[0]
+    ?.trim()
+    .replace(/^::ffff:/i, '');
+  return Boolean(clientIp && allowed.includes(clientIp));
+}
+
 const configHandler = async (req: VercelRequest, res: VercelResponse): Promise<void> => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.status(404).json({ error: 'Not found' });
@@ -77,7 +98,12 @@ const configHandler = async (req: VercelRequest, res: VercelResponse): Promise<v
   }
 
   const environment = getAppEnvironment();
+  res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-App-Environment', environment);
+
+  if (isAllowedKitchenIp(req)) {
+    res.setHeader('X-Kitchen-Allowed-Ip', 'true');
+  }
 
   if (req.method === 'HEAD') {
     res.status(200).end();
