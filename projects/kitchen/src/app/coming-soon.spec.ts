@@ -277,6 +277,69 @@ describe('coming-soon', () => {
       const result = await isLive(mockFetch as unknown as typeof fetch);
       expect(result).toBe(false);
     });
+
+    it('should enable in browser when live, before release, x-kitchen-allowed-ip is true, and search is ?allgood=true', async () => {
+      const originalLocation = window.location;
+      Object.defineProperty(window, 'location', {
+        value: { search: '?allgood=true' },
+        writable: true,
+        configurable: true,
+      });
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        headers: new Headers({
+          'x-app-environment': 'live',
+          'x-kitchen-allowed-ip': 'true',
+          date: 'Wed, 06 Jan 2027 09:00:00 GMT',
+        }),
+      } as Response);
+
+      expect(await isLive(mockFetch as unknown as typeof fetch)).toBe(true);
+
+      Object.defineProperty(window, 'location', {
+        value: { search: '?allgood=false' },
+        writable: true,
+        configurable: true,
+      });
+      expect(await isLive(mockFetch as unknown as typeof fetch)).toBe(false);
+
+      Object.defineProperty(window, 'location', {
+        value: { search: '?allgood=true&extra=1' },
+        writable: true,
+        configurable: true,
+      });
+      expect(await isLive(mockFetch as unknown as typeof fetch)).toBe(false);
+
+      Object.defineProperty(window, 'location', {
+        value: originalLocation,
+        writable: true,
+        configurable: true,
+      });
+    });
+
+    it('should stay disabled in browser when search is ?allgood=true but x-kitchen-allowed-ip is missing', async () => {
+      const originalLocation = window.location;
+      Object.defineProperty(window, 'location', {
+        value: { search: '?allgood=true' },
+        writable: true,
+        configurable: true,
+      });
+
+      const mockFetch = vi.fn().mockResolvedValue({
+        headers: new Headers({
+          'x-app-environment': 'live',
+          date: 'Wed, 06 Jan 2027 09:00:00 GMT',
+        }),
+      } as Response);
+
+      expect(await isLive(mockFetch as unknown as typeof fetch)).toBe(false);
+
+      Object.defineProperty(window, 'location', {
+        value: originalLocation,
+        writable: true,
+        configurable: true,
+      });
+    });
   });
 
   describe('AppEx Component', () => {

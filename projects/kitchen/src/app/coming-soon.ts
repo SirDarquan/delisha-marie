@@ -32,6 +32,7 @@ export interface TimeSyncState {
   initialPerfTime: number;
   synchronized: boolean;
   environment?: AppEnvironment;
+  allowedIp?: boolean;
 }
 
 export interface CountdownBreakdown {
@@ -56,6 +57,7 @@ export async function syncServerTime(fetchFn: typeof fetch = fetch): Promise<Tim
   try {
     const res = await fetchFn(configUrl, { method: 'HEAD' });
     const environment = parseAppEnvironment(res.headers.get('x-app-environment'));
+    const allowedIp = res.headers.get('x-kitchen-allowed-ip') === 'true';
     const serverDateHeader = res.headers.get('date');
     if (serverDateHeader) {
       const serverTime = new Date(serverDateHeader).getTime();
@@ -65,6 +67,7 @@ export async function syncServerTime(fetchFn: typeof fetch = fetch): Promise<Tim
           initialPerfTime: perfNow,
           synchronized: true,
           environment,
+          allowedIp,
         };
       }
     }
@@ -73,6 +76,7 @@ export async function syncServerTime(fetchFn: typeof fetch = fetch): Promise<Tim
       initialPerfTime: perfNow,
       synchronized: false,
       environment,
+      allowedIp,
     };
   } catch {
     // Network or server error - gracefully fallback to local time with unverified state
@@ -138,10 +142,19 @@ export async function isLive(fetchFn: typeof fetch = fetch): Promise<boolean> {
   if (state.environment === 'local' || state.environment === 'preview') {
     return true;
   }
-  if (!state.synchronized) {
+
+  // Check 1: Release time
+  if (state.synchronized && getAuthoritativeTime(state) >= KITCHEN_RELEASE_TIMESTAMP) {
+    return true;
+  }
+
+  // Check 2: Allowed IP (verified server-side via /config)
+  if (!state.allowedIp) {
     return false;
   }
-  return getAuthoritativeTime(state) >= KITCHEN_RELEASE_TIMESTAMP;
+
+  // Check 3: Query reads exactly allgood=true
+  return window.location.search === '?allgood=true';
 }
 
 @Component({
