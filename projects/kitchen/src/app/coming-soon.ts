@@ -1,4 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
 import {
   ApplicationConfig,
   ChangeDetectionStrategy,
@@ -8,18 +9,27 @@ import {
   inject,
   OnInit,
   PLATFORM_ID,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
   signal,
 } from '@angular/core';
-import { type AppEnvironment, getAppBaseUrl, getAppEnvironment } from '@dm/library';
+import { type AppEnvironment, getAppBaseUrl, getAppEnvironment, PluginRegistry } from '@dm/library';
+import { provideAppConfig } from './provider/app-config';
 import { provideBaseHref } from './provider/base-href';
+import { provideGtm } from './provider/tag-manager';
 import { getHomeUrl } from './utils/navigation';
 
 export const appConfigEx: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
     provideBrowserGlobalErrorListeners(),
+    provideHttpClient(),
+    provideAppInitializer(() => {
+      void inject(PluginRegistry).initAll();
+    }),
+    provideAppConfig(),
+    provideGtm(),
     provideBaseHref('/kitchen/'),
   ],
 };
