@@ -1,5 +1,6 @@
-import { PLATFORM_ID } from '@angular/core';
+import { ApplicationInitStatus, PLATFORM_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { APP_PLUGINS, PluginRegistry } from '@dm/library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AppEx,
@@ -12,6 +13,8 @@ import {
   syncServerTime,
   TimeSyncState,
 } from './coming-soon';
+import { AppConfigService } from './services/config.service';
+import { GoogleTagManagerPlugin } from './services/tag-manager.service';
 
 describe('coming-soon', () => {
   afterEach(() => {
@@ -23,9 +26,25 @@ describe('coming-soon', () => {
     expect(KITCHEN_RELEASE_TIMESTAMP).toBe(new Date('2027-01-06T10:00:00-05:00').getTime());
   });
 
-  it('should configure appConfigEx providers', () => {
+  it('should configure appConfigEx with AppConfig and GTM plugins and invoke PluginRegistry.initAll', async () => {
     expect(appConfigEx.providers).toBeDefined();
     expect(appConfigEx.providers.length).toBeGreaterThan(0);
+
+    const initAllSpy = vi.fn().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      providers: [
+        ...appConfigEx.providers,
+        { provide: PluginRegistry, useValue: { initAll: initAllSpy } },
+      ],
+    });
+
+    const appInitStatus = TestBed.inject(ApplicationInitStatus);
+    await appInitStatus.donePromise;
+
+    const plugins = TestBed.inject(APP_PLUGINS);
+    expect(plugins.some((p) => p instanceof AppConfigService)).toBe(true);
+    expect(plugins.some((p) => p instanceof GoogleTagManagerPlugin)).toBe(true);
+    expect(initAllSpy).toHaveBeenCalledTimes(1);
   });
 
   describe('syncServerTime', () => {
