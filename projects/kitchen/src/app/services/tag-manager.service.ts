@@ -36,8 +36,9 @@ export class GoogleTagManagerPlugin implements AppPlugin {
     if (!id) return;
 
     try {
-      await this.loadScript(`https://www.googletagmanager.com/gtag/js?id=${id}`);
       window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      await this.loadScript(`https://www.googletagmanager.com/gtm.js?id=${id}`);
 
       // Standard GTM push function
       window.gtag = function (...args: unknown[]) {

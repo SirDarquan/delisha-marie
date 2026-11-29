@@ -86,6 +86,7 @@ describe('GoogleTagManagerPlugin', () => {
       mockConfigService.GoogleTagManagerConfig.mockReturnValue({ id: gtmId });
 
       let resolveScript: () => void;
+      let createdScript: Record<string, unknown> | undefined;
       mockDocument.createElement.mockImplementation((tagName: string) => {
         const script: Record<string, unknown> = {
           tagName,
@@ -96,6 +97,7 @@ describe('GoogleTagManagerPlugin', () => {
           set: (fn) => (resolveScript = fn),
           get: () => resolveScript,
         });
+        createdScript = script;
         return script;
       });
 
@@ -104,9 +106,18 @@ describe('GoogleTagManagerPlugin', () => {
       await initPromise;
 
       expect(mockDocument.createElement).toHaveBeenCalledWith('script');
+      expect(createdScript?.['src']).toBe('https://www.googletagmanager.com/gtm.js?id=GTM-TEST');
       expect(mockDocument.head.prepend).toHaveBeenCalled();
 
       expect(mockWindow.dataLayer).toBeDefined();
+      expect(mockWindow.dataLayer).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            'gtm.start': expect.any(Number),
+            event: 'gtm.js',
+          }),
+        ]),
+      );
       expect(mockWindow.gtag).toBeDefined();
 
       mockWindow.dataLayer!.push = vi.fn();
