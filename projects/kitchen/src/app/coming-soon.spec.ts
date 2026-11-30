@@ -1,6 +1,6 @@
 import { ApplicationInitStatus, PLATFORM_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { APP_PLUGINS, PluginRegistry } from '@dm/library';
+import { APP_PLUGINS, PluginRegistry, TagManagerService } from '@dm/library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AppEx,
@@ -14,7 +14,6 @@ import {
   TimeSyncState,
 } from './coming-soon';
 import { AppConfigService } from './services/config.service';
-import { GoogleTagManagerPlugin } from './services/tag-manager.service';
 
 describe('coming-soon', () => {
   afterEach(() => {
@@ -43,7 +42,7 @@ describe('coming-soon', () => {
 
     const plugins = TestBed.inject(APP_PLUGINS);
     expect(plugins.some((p) => p instanceof AppConfigService)).toBe(true);
-    expect(plugins.some((p) => p instanceof GoogleTagManagerPlugin)).toBe(true);
+    expect(plugins.some((p) => p instanceof TagManagerService)).toBe(true);
     expect(initAllSpy).toHaveBeenCalledTimes(1);
   });
 
