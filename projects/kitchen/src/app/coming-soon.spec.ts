@@ -1,11 +1,13 @@
 import { ApplicationInitStatus, PLATFORM_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
 import { APP_PLUGINS, PluginRegistry, TagManagerService } from '@dm/library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AppEx,
   appConfigEx,
   calculateCountdown,
+  COMING_SOON_TITLE,
   getAuthoritativeTime,
   isKitchenReleased,
   isLive,
@@ -421,13 +423,15 @@ describe('coming-soon', () => {
       expect(compiled.textContent).toContain('Enter Kitchen');
     });
 
-    it('should initialize and tick timer on ngOnInit in browser', async () => {
+    it('should set document title and initialize timer on ngOnInit in browser', async () => {
       vi.useFakeTimers();
       const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
         headers: new Headers({ date: 'Thu, 25 Sep 2026 12:00:00 GMT' }),
       } as Response);
 
       component.ngOnInit();
+      expect(TestBed.inject(Title).getTitle()).toBe(COMING_SOON_TITLE);
+      expect(COMING_SOON_TITLE).toBe("Coming Soon | Delisha Marie's Kitchen");
       await Promise.resolve();
       expect(fetchSpy).toHaveBeenCalled();
 
@@ -436,7 +440,7 @@ describe('coming-soon', () => {
       expect(component.countdown().totalMs).toBeGreaterThan(0);
     });
 
-    it('should not initialize timer when platform is not browser', () => {
+    it('should set document title but not initialize timer when platform is not browser', () => {
       const serverFixture = TestBed.resetTestingModule()
         .configureTestingModule({
           imports: [AppEx],
@@ -446,6 +450,7 @@ describe('coming-soon', () => {
 
       const fetchSpy = vi.spyOn(globalThis, 'fetch');
       serverFixture.componentInstance.ngOnInit();
+      expect(TestBed.inject(Title).getTitle()).toBe("Coming Soon | Delisha Marie's Kitchen");
       expect(fetchSpy).not.toHaveBeenCalled();
     });
 

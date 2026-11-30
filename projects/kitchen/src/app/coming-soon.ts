@@ -14,11 +14,14 @@ import {
   provideZonelessChangeDetection,
   signal,
 } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { type AppEnvironment, getAppBaseUrl, getAppEnvironment, PluginRegistry } from '@dm/library';
 import { provideAppConfig } from './provider/app-config';
 import { provideBaseHref } from './provider/base-href';
 import { provideGtm } from './provider/tag-manager';
 import { getHomeUrl } from './utils/navigation';
+
+export const COMING_SOON_TITLE = "Coming Soon | Delisha Marie's Kitchen";
 
 export const appConfigEx: ApplicationConfig = {
   providers: [
@@ -315,6 +318,7 @@ export class AppEx implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly document = inject(DOCUMENT);
+  private readonly title = inject(Title);
 
   readonly homeUrl = getHomeUrl();
   readonly currentYear = new Date().getFullYear();
@@ -343,6 +347,8 @@ export class AppEx implements OnInit {
   });
 
   ngOnInit(): void {
+    this.title.setTitle(COMING_SOON_TITLE);
+
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
