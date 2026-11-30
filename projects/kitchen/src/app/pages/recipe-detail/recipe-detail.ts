@@ -1,16 +1,13 @@
 import {
-  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
   DOCUMENT,
   effect,
-  ElementRef,
   inject,
   input,
   resource,
   signal,
-  viewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -22,9 +19,8 @@ import { BreadcrumbItem, Breadcrumbs, extractYouTubeVideoId } from '@dm/library'
 import { RecipeEquipment } from '../../components/recipe-equipment/recipe-equipment';
 import { Sidebar } from '../../components/sidebar/sidebar';
 import { PinterestHoverDirective } from '../../directives/pinterest-hover.directive';
-import { RecipeEmailService } from '../../services/recipe-email.service';
+import { RecipeEmailService, SendRecipeEventDetail } from '../../services/recipe-email.service';
 import { RecipeService } from '../../services/recipe.service';
-import { mountEmailRecipe, SendRecipeEventDetail } from '../../utils/mount-email-recipe';
 import { useOptimizedContent } from '../../utils/optimized-content';
 import { RecipeCard } from './recipe-card';
 import { RecipeComments } from './recipe-comments';
@@ -37,6 +33,9 @@ import { SidebarQuickView } from './sidebar-quick-view';
 
 @Component({
   selector: 'dm-recipe-detail',
+  host: {
+    '(document:sendRecipe)': 'onSendRecipe($event)',
+  },
   imports: [
     Breadcrumbs,
     RecipeHero,
@@ -107,11 +106,13 @@ import { SidebarQuickView } from './sidebar-quick-view';
               <section
                 class="order-1 lg:order-none prose prose-lg max-w-none px-4 sm:px-0 py-8 sm:py-0 min-w-0">
                 <div
-                  #storyContainer
                   class="story text-lg md:text-xl text-[var(--mat-sys-on-surface-variant)] leading-relaxed font-serif first-letter:text-6xl first-letter:font-black first-letter:mr-1 first-letter:text-[var(--mat-sys-primary)]"
+                  [attr.data-recipe-slug]="r.slug"
+                  [attr.data-recipe-title]="r.title"
+                  [attr.data-recipe-image]="r.image"
+                  [attr.data-recipe-description]="r.description"
                   [innerHTML]="optimizedContent()"
-                  [dmPinterestHover]="r"
-                  (sendRecipe)="onSendRecipe($event)"></div>
+                  [dmPinterestHover]="r"></div>
 
                 @if (videoId()) {
                   <div
@@ -275,17 +276,6 @@ export class RecipeDetail {
   });
 
   readonly optimizedContent = useOptimizedContent(computed(() => this.recipe()?.content));
-  readonly storyContainer = viewChild<ElementRef<HTMLDivElement>>('storyContainer');
-
-  private readonly _mountEmailRecipeEffect = afterRenderEffect(() => {
-    const recipe = this.recipe();
-    this.optimizedContent();
-    const container = this.storyContainer()?.nativeElement;
-
-    if (!recipe || !container) return;
-
-    mountEmailRecipe(container, recipe);
-  });
 
   private readonly document = inject(DOCUMENT);
 

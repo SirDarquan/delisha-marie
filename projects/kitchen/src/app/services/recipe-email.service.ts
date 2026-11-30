@@ -1,5 +1,4 @@
-import { inject, Service } from '@angular/core';
-import type { SendRecipeEventDetail } from '../utils/mount-email-recipe';
+import { DOCUMENT, inject, Service } from '@angular/core';
 import { Api } from './api';
 
 export interface SendRecipePayload {
@@ -12,6 +11,14 @@ export interface SendRecipePayload {
   subscribeNewsletter?: boolean;
 }
 
+export interface SendRecipeEventDetail {
+  email: string;
+  subscribeNewsletter?: boolean;
+  recipeSlug?: string;
+  resolve?: () => void;
+  reject?: (reason?: unknown) => void;
+}
+
 export interface SendRecipeResponse {
   success: boolean;
   message: string;
@@ -21,13 +28,24 @@ export interface SendRecipeResponse {
 @Service()
 export class RecipeEmailService {
   private readonly api = inject(Api);
+  private readonly document = inject(DOCUMENT);
 
   async sendRecipe(payload: SendRecipePayload): Promise<SendRecipeResponse> {
     return this.api.post<SendRecipeResponse>('/send-recipe', payload);
   }
 
   async handleSendRecipeEvent(event: CustomEvent<SendRecipeEventDetail>): Promise<void> {
-    const { resolve, reject, ...payload } = event.detail;
+    if (!event.detail) {
+      return;
+    }
+    const { resolve, reject, ...detail } = event.detail;
+    const slugMatch = /\/recipe\/([^/?#]+)/.exec(
+      this.document.defaultView?.location.pathname ?? '',
+    );
+    const payload: SendRecipePayload =
+      !detail.recipeSlug && slugMatch?.[1]
+        ? { ...detail, recipeSlug: decodeURIComponent(slugMatch[1]) }
+        : detail;
     try {
       await this.sendRecipe(payload);
       resolve?.();

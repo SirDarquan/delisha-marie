@@ -1,13 +1,16 @@
-import { Provider } from '@angular/core';
-import { APP_PLUGINS } from '@dm/library';
-import { GoogleTagManagerPlugin } from '../services/tag-manager.service';
+import { computed, EnvironmentProviders, inject, makeEnvironmentProviders } from '@angular/core';
+import { provideTagManager, TAG_MANAGER_CONFIG } from '@dm/library';
+import { AppConfigService } from '../services/config.service';
 
-export function provideGtm(): Provider {
-  return [
+export function provideGtm(): EnvironmentProviders {
+  return makeEnvironmentProviders([
     {
-      provide: APP_PLUGINS,
-      useClass: GoogleTagManagerPlugin,
-      multi: true,
+      provide: TAG_MANAGER_CONFIG,
+      useFactory: () => {
+        const configService = inject(AppConfigService);
+        return computed(() => configService.GoogleTagManagerConfig());
+      },
     },
-  ];
+    provideTagManager(),
+  ]);
 }

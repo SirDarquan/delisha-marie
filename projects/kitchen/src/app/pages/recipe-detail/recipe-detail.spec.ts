@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/common';
-import { signal } from '@angular/core';
+import { DOCUMENT, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
@@ -119,12 +118,14 @@ describe('RecipeDetail', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should forward sendRecipe custom event to RecipeEmailService', () => {
+  it('should forward sendRecipe custom event dispatched on document to RecipeEmailService', () => {
     const recipeEmailService = TestBed.inject(RecipeEmailService);
+    const doc = TestBed.inject(DOCUMENT);
     const event = new CustomEvent('sendRecipe', {
-      detail: { email: 'chef@example.com' },
+      bubbles: true,
+      detail: { email: 'chef@example.com', subscribeNewsletter: true },
     });
-    component.onSendRecipe(event);
+    doc.dispatchEvent(event);
     expect(recipeEmailService.handleSendRecipeEvent).toHaveBeenCalledWith(event);
   });
 
@@ -150,12 +151,16 @@ describe('RecipeDetail', () => {
     expect(compiled.querySelector('dml-recipe-hero')).toBeTruthy();
     expect(compiled.querySelector('dml-recipe-meta')).toBeTruthy();
     if (mockRecipe.content) {
-      expect(compiled.querySelector('.story')).toBeTruthy();
+      const story = compiled.querySelector('.story');
+      expect(story).toBeTruthy();
+      expect(story?.getAttribute('data-recipe-slug')).toBe(mockRecipe.slug);
+      expect(story?.getAttribute('data-recipe-title')).toBe(mockRecipe.title);
+      expect(story?.getAttribute('data-recipe-image')).toBe(mockRecipe.image);
+      expect(story?.getAttribute('data-recipe-description')).toBe(mockRecipe.description);
     }
     expect(compiled.querySelector('dml-recipe-card')).toBeTruthy();
     expect(compiled.querySelector('dml-recipe-navigation')).toBeTruthy();
     expect(compiled.querySelector('dml-recipe-comments')).toBeTruthy();
-    expect(compiled.querySelector('.email-recipe-mount')).toBeTruthy();
   }, 30000);
 
   it('should navigate to 404 when recipe is null', async () => {
@@ -460,63 +465,6 @@ describe('RecipeDetail', () => {
       fixture.detectChanges();
 
       expect(component.isScheduledPreview()).toBe(false);
-    });
-
-    it('should insert email recipe widget after the second paragraph when multiple paragraphs exist', async () => {
-      const multiParagraphRecipe = {
-        ...mockRecipe,
-        slug: 'multi-para',
-        content: '<p>Paragraph 1</p><p>Paragraph 2</p><p>Paragraph 3</p>',
-      };
-      await loadRecipe(multiParagraphRecipe);
-
-      const compiled = fixture.nativeElement as HTMLElement;
-      const story = compiled.querySelector('.story') as HTMLElement;
-      expect(story).toBeTruthy();
-
-      const emailWidget = story.querySelector('.email-recipe-mount');
-      expect(emailWidget).toBeTruthy();
-
-      // Check that the previous element sibling of emailWidget is the second paragraph
-      const prev = emailWidget?.previousElementSibling as HTMLElement | null;
-      expect(prev?.tagName.toLowerCase()).toBe('p');
-      expect(prev?.textContent).toBe('Paragraph 2');
-    });
-
-    it('should insert email recipe widget after the first paragraph when only one paragraph exists', async () => {
-      const singleParagraphRecipe = {
-        ...mockRecipe,
-        slug: 'single-para',
-        content: '<p>Only paragraph</p>',
-      };
-      await loadRecipe(singleParagraphRecipe);
-
-      const compiled = fixture.nativeElement as HTMLElement;
-      const story = compiled.querySelector('.story') as HTMLElement;
-      expect(story).toBeTruthy();
-
-      const emailWidget = story.querySelector('.email-recipe-mount');
-      expect(emailWidget).toBeTruthy();
-
-      const prev = emailWidget?.previousElementSibling as HTMLElement | null;
-      expect(prev?.tagName.toLowerCase()).toBe('p');
-      expect(prev?.textContent).toBe('Only paragraph');
-    });
-
-    it('should insert email recipe widget into story when no paragraph elements exist', async () => {
-      const noParagraphRecipe = {
-        ...mockRecipe,
-        slug: 'no-para',
-        content: '<div>Heading Block</div>',
-      };
-      await loadRecipe(noParagraphRecipe);
-
-      const compiled = fixture.nativeElement as HTMLElement;
-      const story = compiled.querySelector('.story') as HTMLElement;
-      expect(story).toBeTruthy();
-
-      const emailWidget = story.querySelector('.email-recipe-mount');
-      expect(emailWidget).toBeTruthy();
     });
   });
 });

@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet, Scroll } from '@angular/router';
+import { GtmPageViewService } from '@dm/library';
 import { filter } from 'rxjs';
 import { Footer } from './components/footer/footer';
 import { Header } from './components/header/header';
@@ -71,4 +72,8 @@ export class App {
       }
     }
   });
+
+  constructor() {
+    inject(GtmPageViewService);
+  }
 }
