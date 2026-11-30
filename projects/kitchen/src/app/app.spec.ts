@@ -7,7 +7,7 @@ import { provideRouter, Router, Scroll, Event, NavigationEnd } from '@angular/ro
 import { Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app';
-import { ThemeService } from '@dm/library';
+import { GtmPageViewService, ThemeService } from '@dm/library';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -30,6 +30,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
     expect(app).toBeTruthy();
+    expect(TestBed.inject(GtmPageViewService)).toBeTruthy();
     fixture.detectChanges();
   });
 
