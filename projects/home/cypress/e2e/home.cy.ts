@@ -51,4 +51,18 @@ describe('Home Page Landing View', () => {
     cy.get('.image-wrapper').should('be.visible');
     cy.get('img[alt="Delisha Marie sitting in an armchair with her coffee"]').should('be.visible');
   });
+
+  it('visit / → injects Google Tag Manager script and pushes page view to dataLayer', () => {
+    cy.get('head script[src="https://www.googletagmanager.com/gtm.js?id=GTM-TEST"]').should(
+      'exist',
+    );
+
+    cy.window().should((win) => {
+      const dataLayer = (win as Window & { dataLayer?: Record<string, unknown>[] }).dataLayer ?? [];
+      expect(dataLayer.some((entry) => entry['event'] === 'gtm.js')).to.equal(true);
+      expect(
+        dataLayer.some((entry) => entry['event'] === 'page' && entry['pageName'] === '/'),
+      ).to.equal(true);
+    });
+  });
 });

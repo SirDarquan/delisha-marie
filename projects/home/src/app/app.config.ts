@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import {
   ApplicationConfig,
+  inject,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
@@ -10,6 +12,7 @@ import {
   withHttpTransferCacheOptions,
 } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { PluginRegistry, provideAppConfig, provideTagManager } from '@dm/library';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -29,5 +32,8 @@ export const appConfig: ApplicationConfig = {
       withEventReplay(),
     ),
     provideHttpClient(),
+    provideAppInitializer(() => inject(PluginRegistry).initAll()),
+    provideAppConfig(),
+    provideTagManager(),
   ],
 };

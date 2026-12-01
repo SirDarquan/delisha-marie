@@ -1,14 +1,20 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';
+import {
+  ApplicationConfig,
+  inject,
+  mergeApplicationConfig,
+  provideAppInitializer,
+} from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
+import { PluginRegistry, vercelAbsoluteUrlInterceptor } from '@dm/library';
 import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
-import { vercelAbsoluteUrlInterceptor } from '@dm/library';
 
 const serverConfig: ApplicationConfig = {
   providers: [
     provideServerRendering(withRoutes(serverRoutes)),
     provideHttpClient(withInterceptors([vercelAbsoluteUrlInterceptor])),
+    provideAppInitializer(() => inject(PluginRegistry).initAll(true)),
   ],
 };
 
