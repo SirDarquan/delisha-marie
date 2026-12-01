@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecipeService } from '../../services/recipe.service';
 import { RecipeIndexService } from '../recipe-index/recipe-index.service';
-import { AppConfigService } from '../../services/config.service';
+import { AppConfigService } from '@dm/library';
 import { Home } from './home';
 
 describe('Home', () => {

@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { APP_PLUGINS } from '@dm/library';
-import { AppConfigService } from '../services/config.service';
+import { APP_PLUGINS, AppConfigService } from '@dm/library';
 import { SentryPlugin } from '../services/sentry.service';
 import { provideSentry } from './sentry';
 

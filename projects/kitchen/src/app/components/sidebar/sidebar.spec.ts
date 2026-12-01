@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sidebar } from './sidebar';
-import { AppConfigService } from '../../services/config.service';
+import { AppConfigService } from '@dm/library';
 
 describe('Sidebar', () => {
   let component: Sidebar;

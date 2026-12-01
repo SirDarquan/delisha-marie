@@ -1,6 +1,5 @@
 import { inject, Service } from '@angular/core';
-import { AppPlugin } from '@dm/library';
-import { AppConfigService } from './config.service';
+import { AppConfigService, AppPlugin } from '@dm/library';
 
 @Service()
 export class SentryPlugin implements AppPlugin {

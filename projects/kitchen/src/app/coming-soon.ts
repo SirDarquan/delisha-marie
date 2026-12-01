@@ -15,10 +15,15 @@ import {
   signal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { type AppEnvironment, getAppBaseUrl, getAppEnvironment, PluginRegistry } from '@dm/library';
-import { provideAppConfig } from './provider/app-config';
+import {
+  type AppEnvironment,
+  getAppBaseUrl,
+  getAppEnvironment,
+  PluginRegistry,
+  provideAppConfig,
+  provideTagManager,
+} from '@dm/library';
 import { provideBaseHref } from './provider/base-href';
-import { provideGtm } from './provider/tag-manager';
 import { getHomeUrl } from './utils/navigation';
 
 export const COMING_SOON_TITLE = "Coming Soon | Delisha Marie's Kitchen";
@@ -32,7 +37,7 @@ export const appConfigEx: ApplicationConfig = {
       void inject(PluginRegistry).initAll();
     }),
     provideAppConfig(),
-    provideGtm(),
+    provideTagManager(),
     provideBaseHref('/kitchen/'),
   ],
 };

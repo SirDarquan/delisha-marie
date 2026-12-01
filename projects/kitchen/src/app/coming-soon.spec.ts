@@ -1,7 +1,7 @@
 import { ApplicationInitStatus, PLATFORM_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
-import { APP_PLUGINS, PluginRegistry, TagManagerService } from '@dm/library';
+import { APP_PLUGINS, AppConfigService, PluginRegistry, TagManagerService } from '@dm/library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AppEx,
@@ -15,7 +15,6 @@ import {
   syncServerTime,
   TimeSyncState,
 } from './coming-soon';
-import { AppConfigService } from './services/config.service';
 
 describe('coming-soon', () => {
   afterEach(() => {
