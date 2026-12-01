@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { GtmPageViewService } from '@dm/library';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './app';
 
@@ -20,6 +21,7 @@ describe('App', () => {
 
   it('should create the app', () => {
     expect(component).toBeTruthy();
+    expect(TestBed.inject(GtmPageViewService)).toBeTruthy();
   });
 
   it('should render header and footer', () => {

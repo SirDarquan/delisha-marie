@@ -1,17 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { APP_PLUGINS } from '@dm/library';
-import { AppConfigService } from '../services/config.service';
-import { provideAppConfig } from './app-config';
+import { APP_PLUGINS } from '../plugins/plugin.token';
+import { provideAppConfig } from './app-config.providers';
+import { AppConfigService } from './app-config.service';
 
-describe('provideAppConfig (kitchen)', () => {
-  it('should provide AppConfigService as an APP_PLUGINS multi-provider', () => {
+describe('provideAppConfig', () => {
+  it('should register AppConfigService in APP_PLUGINS', () => {
     const mockAppConfigService = {} as unknown as AppConfigService;
 
     TestBed.configureTestingModule({
       providers: [
         { provide: AppConfigService, useValue: mockAppConfigService },
-        ...provideAppConfig(),
+        provideAppConfig(),
       ],
     });
 

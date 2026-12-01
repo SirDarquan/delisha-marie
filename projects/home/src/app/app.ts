@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, ViewEncapsulation } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { GtmPageViewService } from '@dm/library';
 import { Footer } from './components/footer/footer';
 import { Header } from './components/header/header';
 
@@ -25,4 +26,8 @@ import { Header } from './components/header/header';
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {}
+export class App {
+  constructor() {
+    inject(GtmPageViewService);
+  }
+}

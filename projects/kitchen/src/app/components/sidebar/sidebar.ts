@@ -8,7 +8,7 @@ import {
 import { AuthorBio } from '../author-bio/author-bio';
 import { SidebarSearch } from './sidebar-search';
 import { Newsletter } from '../newsletter/newsletter';
-import { AppConfigService } from '../../services/config.service';
+import { AppConfigService } from '@dm/library';
 
 @Component({
   selector: 'dml-sidebar',

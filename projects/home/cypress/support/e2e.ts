@@ -7,6 +7,19 @@
 import './commands';
 
 beforeEach(() => {
+  cy.intercept('GET', '**/api/config*', {
+    statusCode: 200,
+    body: {
+      GoogleTagManager: { id: 'GTM-TEST' },
+    },
+  }).as('getConfig');
+
+  cy.intercept('GET', 'https://www.googletagmanager.com/gtm.js*', {
+    statusCode: 200,
+    headers: { 'content-type': 'application/javascript' },
+    body: '',
+  }).as('getGtmScript');
+
   cy.intercept('GET', '**/api/pages/home:about*', {
     statusCode: 200,
     body: {

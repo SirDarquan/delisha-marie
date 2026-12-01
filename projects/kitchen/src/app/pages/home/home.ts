@@ -11,7 +11,7 @@ import { TopRatedRecipes } from '../../components/top-rated-recipes/top-rated-re
 import { LatestRecipes } from '../../components/latest-recipes/latest-recipes';
 import { AuthorBio } from '../../components/author-bio/author-bio';
 import { RecipeIndexService } from '../recipe-index/recipe-index.service';
-import { AppConfigService } from '../../services/config.service';
+import { AppConfigService } from '@dm/library';
 
 @Component({
   selector: 'dm-home',

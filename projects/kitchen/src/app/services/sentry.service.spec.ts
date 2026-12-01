@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 import { SentryPlugin } from './sentry.service';
-import { AppConfigService } from './config.service';
+import { AppConfigService } from '@dm/library';
 
 vi.mock('@sentry/browser', () => ({
   init: vi.fn(),

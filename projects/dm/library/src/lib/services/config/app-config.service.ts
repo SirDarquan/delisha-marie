@@ -1,10 +1,12 @@
-import { inject, signal, Service } from '@angular/core';
-import { type AppEnvironment, AppPlugin } from '@dm/library';
-import { Api } from './api';
+import { HttpClient } from '@angular/common/http';
+import { inject, makeStateKey, Service, signal, TransferState } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { type AppEnvironment } from '../../utils/environment';
+import { AppPlugin } from '../plugins/plugin.token';
+import { TagManagerConfig } from '../tag-manager/tag-manager.config';
 
 export interface AppConfig {
-  GoogleTagManager: {
-    id: string;
+  GoogleTagManager?: TagManagerConfig & {
     gtm_auth?: string;
     gtm_preview?: string;
     gtm_resource_path?: string;
@@ -32,9 +34,12 @@ export interface AppConfig {
   environment?: AppEnvironment;
 }
 
+const CONFIG_STATE_KEY = makeStateKey<AppConfig>('API_GET_/api/config');
+
 @Service()
 export class AppConfigService implements AppPlugin {
-  private readonly api = inject(Api);
+  private readonly http = inject(HttpClient);
+  private readonly transferState = inject(TransferState);
 
   readonly id = 'AppConfigService';
   readonly order = 1;
@@ -45,12 +50,20 @@ export class AppConfigService implements AppPlugin {
   readonly config = signal<AppConfig | null>(null);
 
   /**
-   * Loads the application configuration from the /config endpoint using the Api service.
-   * Called by APP_INITIALIZER during Angular bootstrap phase.
+   * Loads application configuration from /api/config with TransferState caching
+   * so SSR-fetched config hydrates on the client without an extra HTTP request.
    */
   async init(): Promise<void> {
+    if (this.transferState.hasKey(CONFIG_STATE_KEY)) {
+      const cached = this.transferState.get(CONFIG_STATE_KEY, null);
+      this.transferState.remove(CONFIG_STATE_KEY);
+      this.config.set(cached);
+      return;
+    }
+
     try {
-      const data = await this.api.get<AppConfig>('/config');
+      const data = await firstValueFrom(this.http.get<AppConfig>('/api/config'));
+      this.transferState.set(CONFIG_STATE_KEY, data);
       this.config.set(data);
     } catch (error) {
       console.error('CRITICAL: Failed to fetch application configuration!', error);
