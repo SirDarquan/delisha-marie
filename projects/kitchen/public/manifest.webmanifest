@@ -1,6 +1,8 @@
 {
-  "name": "kitchen",
-  "short_name": "kitchen",
+  "name": "Delisha Marie's Kitchen",
+  "short_name": "DM Kitchen",
+  "theme_color": "#18120b",
+  "background_color": "#18120b",
   "display": "standalone",
   "scope": "/kitchen",
   "start_url": "/kitchen",
