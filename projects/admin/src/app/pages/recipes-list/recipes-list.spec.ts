@@ -354,6 +354,7 @@ describe('RecipesListComponent', () => {
     expect(component.trackByRecipeId(0, mockRecipesData[0])).toBe(mockRecipesData[0].id);
 
     component.onScroll();
+    fixture.destroy();
     expect(fakeRecipeService.setLastScrollOffset).toHaveBeenCalled();
   });
 

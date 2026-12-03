@@ -22,8 +22,7 @@ import { AuthService } from '../../services/auth.service';
             }
             Impersonating Member: <strong class="text-white">{{ user()?.email }}</strong>
             @if (tenant()) {
-              (Tenant: <span class="text-amber-200 font-semibold">{{ tenant()?.name }}</span
-              >)
+              (Tenant: <span class="text-amber-200 font-semibold">{{ tenant()?.name }}</span>)
             }
           </span>
         </div>
