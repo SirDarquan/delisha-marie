@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // 1. Mock @supabase/supabase-js
 vi.mock('@supabase/supabase-js', () => ({
-  createClient: vi.fn(),
+  createClient: vi.fn(() => ({
+    auth: {
+      getUser: vi.fn(),
+    },
+  })),
 }));
 import { createClient } from '@supabase/supabase-js';
 
