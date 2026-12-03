@@ -214,8 +214,7 @@ interface CategoryConfig {
               class="flex items-center bg-slate-800/40 border border-slate-700/60 rounded-xl px-4 py-2 text-xs focus-within:border-purple-400 transition">
               <span class="text-slate-500 select-none whitespace-nowrap">{{
                 currentUrlPrefix()
-              }}</span
-              ><input
+              }}</span><input
                 id="custom-url"
                 type="text"
                 [value]="customUrl()"

@@ -62,11 +62,13 @@ jobs:
       with:
         node-version: ${{ env.NODE_VERSION }}
         cache: 'npm'
+    - run: npm ci
+    - run: npx cypress install
     - name: Run Cypress E2E Parallel Matrix
       uses: cypress-io/github-action@v7
       with:
         command: npm run e2e:${{ matrix.app }}
-        install: true
+        install: false
 
   build:
     needs: [unit-tests, e2e-tests]
