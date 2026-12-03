@@ -67,6 +67,7 @@ jobs:
       with:
         command: npm run e2e:${{ matrix.app }}
         install: true
+        install-command: npm ci && npx cypress install
 
   build:
     needs: [unit-tests, e2e-tests]
