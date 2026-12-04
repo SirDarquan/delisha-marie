@@ -45,7 +45,7 @@ export const COMING_SOON_TITLE = "Coming Soon | Delisha Marie's Kitchen";
       <!-- Top Header / Navigation -->
       <header
         class="w-full h-20 px-6 sm:px-12 md:px-20 flex justify-between items-center z-10 border-b border-white/10 backdrop-blur-md bg-black/40">
-        <a routerLink="/" class="flex items-center no-underline cursor-pointer group">
+        <a routerLink="/kitchen" class="flex items-center no-underline cursor-pointer group">
           <span
             class="text-2xl font-bold tracking-tight text-[#ffb952] group-hover:scale-105 transition-transform"
             >D</span

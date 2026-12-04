@@ -428,10 +428,15 @@ describe('coming-soon', () => {
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.querySelector('header')).toBeTruthy();
+      const header = compiled.querySelector('header');
+      expect(header).toBeTruthy();
       expect(compiled.textContent).toContain('Delisha');
       expect(compiled.textContent).toContain('Marie');
       expect(compiled.textContent).toContain('Return to Home');
+
+      const headerLinks = header?.querySelectorAll('a');
+      expect(headerLinks?.[0]?.getAttribute('href')).toBe('/kitchen');
+      expect(headerLinks?.[1]?.getAttribute('href')).toBe('/');
     });
 
     it('should render padded countdown cards and accessible screen reader text when not released', () => {
