@@ -75,15 +75,15 @@ describe('Kitchen Global Navigation', () => {
     });
   });
 
-  it('should render unified footer navigation links', () => {
+  it('should render contextual Kitchen footer navigation links', () => {
     cy.get('dm-footer').within(() => {
       cy.contains('a', 'Home').should('have.attr', 'href', '/');
-      cy.contains('a', 'Kitchen').should('have.attr', 'href', '/kitchen');
       cy.contains('a', 'Recipes').should('have.attr', 'href', '/kitchen/recipe-index');
       cy.contains('a', 'About').should('have.attr', 'href', '/about');
       cy.contains('a', 'Contact').should('have.attr', 'href', '/contact');
       cy.contains('a', 'FAQ').should('have.attr', 'href', '/kitchen/faq');
       cy.contains('a', 'Privacy Policy').should('have.attr', 'href', '/kitchen/privacy-policy');
+      cy.should('not.contain.text', 'Kitchen');
     });
   });
 

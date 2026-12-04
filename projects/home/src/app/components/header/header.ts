@@ -15,12 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { HeaderLogo, HeaderNav, MenuLink } from '@dm/library';
-import {
-  GLOBAL_MENU_LINKS,
-  matchSiteSection,
-  SITE_SECTIONS,
-  SiteSectionConfig,
-} from './site-sections';
+import { getSectionMenuLinks, matchSiteSection, SiteSectionConfig } from './site-sections';
 
 interface PendingFlip {
   flipId: string;
@@ -80,14 +75,7 @@ export class Header {
     return section ? `section-${section.id}` : null;
   });
 
-  readonly menuLinks = computed<MenuLink[]>(() => {
-    const active = this.activeSection();
-    const otherSectionEntries = SITE_SECTIONS.filter((s) => s.id !== active?.id).map(
-      (s) => s.entryLink,
-    );
-    const activeSectionLinks = active ? [...active.sectionLinks] : [];
-    return [...activeSectionLinks, ...otherSectionEntries, ...GLOBAL_MENU_LINKS];
-  });
+  readonly menuLinks = computed<MenuLink[]>(() => getSectionMenuLinks(this.activeSection()));
 
   private pendingFlip: PendingFlip | null = null;
   private activeAnimation: Animation | null = null;

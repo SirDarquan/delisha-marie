@@ -1,11 +1,18 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DOCUMENT,
   inject,
+  signal,
   ViewEncapsulation,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { MenuLink } from '@dm/library';
+import { filter } from 'rxjs';
+import { getSectionMenuLinks, matchSiteSection, SiteSectionConfig } from '../header/site-sections';
 
 @Component({
   selector: 'dm-footer',
@@ -26,36 +33,13 @@ import { RouterLink } from '@angular/router';
           class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
           Home
         </a>
-        <a
-          routerLink="/kitchen"
-          class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
-          Kitchen
-        </a>
-        <a
-          routerLink="/kitchen/recipe-index"
-          class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
-          Recipes
-        </a>
-        <a
-          routerLink="/about"
-          class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
-          About
-        </a>
-        <a
-          routerLink="/contact"
-          class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
-          Contact
-        </a>
-        <a
-          routerLink="/kitchen/faq"
-          class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
-          FAQ
-        </a>
-        <a
-          routerLink="/kitchen/privacy-policy"
-          class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
-          Privacy Policy
-        </a>
+        @for (link of footerLinks(); track link.label) {
+          <a
+            [routerLink]="link.path"
+            class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
+            {{ link.label }}
+          </a>
+        }
       </div>
 
       <div
@@ -92,8 +76,30 @@ import { RouterLink } from '@angular/router';
 })
 export class Footer {
   private readonly document = inject(DOCUMENT);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
 
   readonly year = new Date().getFullYear();
+
+  readonly activeSection = signal<SiteSectionConfig | null>(
+    matchSiteSection(this.location.path() || this.router.url),
+  );
+
+  readonly footerLinks = computed<MenuLink[]>(() => {
+    const active = this.activeSection();
+    return [...getSectionMenuLinks(active), ...(active?.footerLinks ?? [])];
+  });
+
+  constructor() {
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        this.activeSection.set(matchSiteSection(this.router.url));
+      });
+  }
 
   scrollToTop(event: Event): void {
     event.preventDefault();

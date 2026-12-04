@@ -7,6 +7,7 @@ export interface SiteSectionConfig {
   readonly possessiveBase: boolean;
   readonly entryLink: MenuLink;
   readonly sectionLinks: readonly MenuLink[];
+  readonly footerLinks?: readonly MenuLink[];
 }
 
 export const GLOBAL_MENU_LINKS: readonly MenuLink[] = [
@@ -32,6 +33,10 @@ export const SITE_SECTIONS: readonly SiteSectionConfig[] = [
         label: 'Recipes',
       },
     ],
+    footerLinks: [
+      { path: '/kitchen/faq', label: 'FAQ' },
+      { path: '/kitchen/privacy-policy', label: 'Privacy Policy' },
+    ],
   },
 ];
 
@@ -43,4 +48,12 @@ export function matchSiteSection(url: string): SiteSectionConfig | null {
     }
   }
   return null;
+}
+
+export function getSectionMenuLinks(active: SiteSectionConfig | null): MenuLink[] {
+  const otherSectionEntries = SITE_SECTIONS.filter((s) => s.id !== active?.id).map(
+    (s) => s.entryLink,
+  );
+  const activeSectionLinks = active ? [...active.sectionLinks] : [];
+  return [...activeSectionLinks, ...otherSectionEntries, ...GLOBAL_MENU_LINKS];
 }
