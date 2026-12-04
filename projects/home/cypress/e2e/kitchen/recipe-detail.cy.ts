@@ -122,10 +122,10 @@ describe('Single Recipe Detail View', () => {
     cy.get('article', { timeout: 10000 }).should('be.visible');
 
     cy.get('dml-breadcrumbs')
-      .should('contain.text', 'Home')
-      .and('contain.text', 'Kitchen')
+      .should('contain.text', 'Kitchen')
       .and('contain.text', 'Recipes')
-      .and('contain.text', 'Signature Beef Stew');
+      .and('contain.text', 'Signature Beef Stew')
+      .and('not.contain.text', 'Home');
   });
 
   it('should render the full recipe card with action triggers and metrics', () => {

@@ -51,9 +51,9 @@ describe('Recipe Discovery Listings', () => {
     cy.get('h1').should('contain.text', 'Recipes');
 
     cy.get('dml-breadcrumbs')
-      .should('contain.text', 'Home')
-      .and('contain.text', 'Kitchen')
-      .and('contain.text', 'Recipes');
+      .should('contain.text', 'Kitchen')
+      .and('contain.text', 'Recipes')
+      .and('not.contain.text', 'Home');
 
     cy.get('mat-card').should('have.length', 5);
     cy.get('mat-card-content h3').first().should('contain.text', 'Recipe Variation 1');

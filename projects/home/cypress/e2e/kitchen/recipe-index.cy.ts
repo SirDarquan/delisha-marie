@@ -71,9 +71,9 @@ describe('Recipe Index Page', () => {
   it('should render page layout header and breadcrumbs', () => {
     cy.get('dm-colored-header').should('contain.text', 'Recipe Index');
     cy.get('dml-breadcrumbs')
-      .should('contain.text', 'Home')
-      .and('contain.text', 'Kitchen')
-      .and('contain.text', 'Recipe Index');
+      .should('contain.text', 'Kitchen')
+      .and('contain.text', 'Recipe Index')
+      .and('not.contain.text', 'Home');
   });
 
   it('should render featured categories and methods with proper imagery', () => {

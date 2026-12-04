@@ -38,18 +38,7 @@ describe('Kitchen Global Navigation', () => {
   });
 
   it('should link to the About page from the unified header navigation menu', () => {
-    cy.get('dm-header').then(($header) => {
-      const desktopLink = $header.find('a:contains("About")');
-      if (desktopLink.length && desktopLink.is(':visible')) {
-        cy.wrap(desktopLink).should('have.attr', 'href').and('eq', '/about');
-      } else {
-        cy.get('button[aria-label="Open navigation menu"]').click();
-        cy.get('.mat-mdc-menu-panel')
-          .contains('a', 'About')
-          .should('have.attr', 'href')
-          .and('eq', '/about');
-      }
-    });
+    cy.get('dml-header-nav').contains('a', 'About').should('have.attr', 'href', '/about');
   });
 
   it('should navigate to the Recipes Index and confirm rendering', () => {
@@ -61,18 +50,7 @@ describe('Kitchen Global Navigation', () => {
   });
 
   it('should link to the Contact page from the unified header navigation menu', () => {
-    cy.get('dm-header').then(($header) => {
-      const desktopLink = $header.find('a:contains("Contact")');
-      if (desktopLink.length && desktopLink.is(':visible')) {
-        cy.wrap(desktopLink).should('have.attr', 'href').and('eq', '/contact');
-      } else {
-        cy.get('button[aria-label="Open navigation menu"]').click();
-        cy.get('.mat-mdc-menu-panel')
-          .contains('a', 'Contact')
-          .should('have.attr', 'href')
-          .and('eq', '/contact');
-      }
-    });
+    cy.get('dml-header-nav').contains('a', 'Contact').should('have.attr', 'href', '/contact');
   });
 
   it('should render contextual Kitchen footer navigation links', () => {
