@@ -373,61 +373,73 @@ describe('Recipe Index Router API', () => {
       const categoryList = res.body.categoriesList;
       expect(categoryList).toHaveLength(3);
       expect(categoryList[0].name).toBe('Appetizers');
+      expect(categoryList[0].url).toBe('/kitchen/recipes/appetizers');
       expect(categoryList[0].children).toHaveLength(2);
       expect(categoryList[0].children[0].name).toBe('Dips');
-      expect(categoryList[0].children[0].url).toBe('/recipes/appetizers/dips');
+      expect(categoryList[0].children[0].url).toBe('/kitchen/recipes/appetizers/dips');
       expect(categoryList[0].children[1].name).toBe('Wings');
-      expect(categoryList[0].children[1].url).toBe('/recipes/appetizers/wings');
+      expect(categoryList[0].children[1].url).toBe('/kitchen/recipes/appetizers/wings');
 
       expect(categoryList[1].name).toBe('Empty Category Slug');
-      expect(categoryList[1].url).toBe('/recipes/');
+      expect(categoryList[1].url).toBe('/kitchen/recipes/');
 
       expect(categoryList[2].name).toBe('Main Dishes');
+      expect(categoryList[2].url).toBe('/kitchen/recipes/main-dishes');
       expect(categoryList[2].children).toBeUndefined(); // Main Dishes has no subcategory level 4 breadcrumbs in mockup
 
       // Verify cooking methods
       expect(res.body.cooking_methods).toHaveLength(2);
       expect(res.body.cooking_methods[0].name).toBe('Air Fryer');
+      expect(res.body.cooking_methods[0].url).toBe('/kitchen/methods/air-fryer');
       expect(res.body.cooking_methods[1].name).toBe('Baking');
+      expect(res.body.cooking_methods[1].url).toBe('/kitchen/methods/baking');
 
       // Verify holidays
       expect(res.body.holidays).toHaveLength(2);
       expect(res.body.holidays[0].name).toBe('Christmas');
+      expect(res.body.holidays[0].url).toBe('/kitchen/holidays/christmas');
       expect(res.body.holidays[1].name).toBe('Thanksgiving');
+      expect(res.body.holidays[1].url).toBe('/kitchen/holidays/thanksgiving');
 
       // Verify special diets
       expect(res.body.special_diets).toHaveLength(2);
       expect(res.body.special_diets[0].name).toBe('Gluten Free');
+      expect(res.body.special_diets[0].url).toBe('/kitchen/special-diets/gluten-free');
       expect(res.body.special_diets[1].name).toBe('Vegan');
+      expect(res.body.special_diets[1].url).toBe('/kitchen/special-diets/vegan');
 
       // Verify best recipes
       const theBest = res.body.bestRecipes;
       expect(theBest).toHaveLength(3);
       expect(theBest[0].name).toBe('The Best Appetizers');
-      expect(theBest[0].url).toBe('/the-best-recipes/the-best-appetizers');
+      expect(theBest[0].url).toBe('/kitchen/the-best-recipes/the-best-appetizers');
       expect(theBest[0].children).toHaveLength(2);
       expect(theBest[0].children[0].name).toBe('The Best Dips');
       expect(theBest[0].children[0].url).toBe(
-        '/the-best-recipes/the-best-appetizers/the-best-dips',
+        '/kitchen/the-best-recipes/the-best-appetizers/the-best-dips',
       );
 
       expect(theBest[1].name).toBe('The Best Empty Category Slug');
-      expect(theBest[1].url).toBe('/the-best-recipes/the-best-');
+      expect(theBest[1].url).toBe('/kitchen/the-best-recipes/the-best-');
 
       expect(theBest[2].name).toBe('The Best Main Dishes');
-      expect(theBest[2].url).toBe('/the-best-recipes/the-best-main-dishes');
+      expect(theBest[2].url).toBe('/kitchen/the-best-recipes/the-best-main-dishes');
 
       // Verify ingredients prefix matching nesting
       const ingredients = res.body.ingredients;
       expect(ingredients).toHaveLength(2); // "Apple" (parent containing children) and "Baking Soda"
       expect(ingredients[0].name).toBe('Apple');
+      expect(ingredients[0].url).toBe('/kitchen/tag/apple');
       expect(ingredients[0].count).toBe(1);
       expect(ingredients[0].children).toHaveLength(2); // "Apple Cider" and "Apple Juice"
       expect(ingredients[0].children[0].name).toBe('Apple Cider');
+      expect(ingredients[0].children[0].url).toBe('/kitchen/tag/apple-cider');
       expect(ingredients[0].children[0].count).toBe(1); // Mapped once to recipe-1
       expect(ingredients[0].children[1].name).toBe('Apple Juice');
+      expect(ingredients[0].children[1].url).toBe('/kitchen/tag/apple-juice');
       expect(ingredients[0].children[1].count).toBe(1);
       expect(ingredients[1].name).toBe('Baking Soda');
+      expect(ingredients[1].url).toBe('/kitchen/tag/baking-soda');
       expect(ingredients[1].count).toBe(1);
     });
 

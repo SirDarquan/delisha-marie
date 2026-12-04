@@ -25,7 +25,8 @@ function buildCategoryHierarchyFromParts(
 
   items.forEach((item) => {
     if (item.url && item.name) {
-      const parts = item.url.split('/');
+      const cleanUrl = item.url.replace(/^\/kitchen(?=\/|$)/, '');
+      const parts = cleanUrl.split('/');
       if (parts[1] === mainSegment) {
         if (parts.length === 3) {
           const parentSlug = parts[2];
@@ -47,14 +48,14 @@ function buildCategoryHierarchyFromParts(
     .map(([parentSlug, name]) => {
       const item: CategoryItem = {
         name,
-        url: `/${mainSegment}/${parentSlug}`,
+        url: `/kitchen/${mainSegment}/${parentSlug}`,
       };
       const childrenMap = parentToChildren.get(parentSlug);
       if (childrenMap && childrenMap.size > 0) {
         item.children = Array.from(childrenMap.entries())
           .map(([childSlug, childName]) => ({
             name: childName,
-            url: `/${mainSegment}/${parentSlug}/${childSlug}`,
+            url: `/kitchen/${mainSegment}/${parentSlug}/${childSlug}`,
           }))
           .sort((a, b) => a.name.localeCompare(b.name));
       }
@@ -124,7 +125,7 @@ async function getHolidays(supabase: SupabaseClient) {
     .filter((h: { name?: string | null; slug?: string | null }) => h?.name && h.slug)
     .map((h: { name?: string | null; slug?: string | null }) => ({
       name: h.name as string,
-      url: `/holidays/${h.slug as string}`,
+      url: `/kitchen/holidays/${h.slug as string}`,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -142,7 +143,7 @@ async function getSpecialDiets(supabase: SupabaseClient) {
     .filter((d: { name?: string | null; slug?: string | null }) => d?.name && d.slug)
     .map((d: { name?: string | null; slug?: string | null }) => ({
       name: d.name as string,
-      url: `/special-diets/${d.slug as string}`,
+      url: `/kitchen/special-diets/${d.slug as string}`,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -167,14 +168,14 @@ async function getCookingMethodsAndList(supabase: SupabaseClient) {
   const cookingMethods = methodsListSorted
     .map((m) => ({
       name: m.name,
-      url: `/methods/${m.slug}`,
+      url: `/kitchen/methods/${m.slug}`,
       image: `/images/methods/${m.slug}.png`,
     }))
     .slice(0, 6);
 
   const methodsList = methodsListSorted.map((m) => ({
     name: m.name,
-    url: `/methods/${m.slug}`,
+    url: `/kitchen/methods/${m.slug}`,
   }));
 
   return { cooking_methods: cookingMethods, methodsList };
@@ -214,7 +215,7 @@ async function getIngredients(supabase: SupabaseClient) {
       ?.map((i) => ({
         id: i.id,
         name: i.name,
-        url: `/tag/${i.slug}`,
+        url: `/kitchen/tag/${i.slug}`,
         count: countMap.get(i.id) || 0,
       }))
       .filter((i) => i.count > 0) || [];

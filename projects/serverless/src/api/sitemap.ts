@@ -96,21 +96,37 @@ ${sitemapsXml}
   }
 }
 
+function stripKitchenSuffix(url: string): string {
+  return url.replace(/\/kitchen\/?$/, '');
+}
+
+function ensureKitchenPrefix(url: string): string {
+  const normalized = url.startsWith('/') ? url : `/${url}`;
+  if (normalized === '/kitchen' || normalized.startsWith('/kitchen/')) {
+    return normalized;
+  }
+  return `/kitchen${normalized}`;
+}
+
 // 2. Concrete Strategy: Static Pages
 export class PagesSitemap implements ISitemap {
   generate(baseUrl: string): string {
+    const rootUrl = stripKitchenSuffix(baseUrl);
     const pages = [
       { url: '/', changefreq: 'weekly', priority: '1.0' },
-      { url: '/recipe-index', changefreq: 'weekly', priority: '0.9' },
-      { url: '/faq', changefreq: 'monthly', priority: '0.6' },
-      { url: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
+      { url: '/about', changefreq: 'monthly', priority: '0.7' },
+      { url: '/contact', changefreq: 'monthly', priority: '0.7' },
+      { url: '/kitchen', changefreq: 'weekly', priority: '1.0' },
+      { url: '/kitchen/recipe-index', changefreq: 'weekly', priority: '0.9' },
+      { url: '/kitchen/faq', changefreq: 'monthly', priority: '0.6' },
+      { url: '/kitchen/privacy-policy', changefreq: 'yearly', priority: '0.3' },
     ];
 
     return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${pages
   .map(
     (page) => `  <url>
-    <loc>${baseUrl}${page.url}</loc>
+    <loc>${rootUrl}${page.url}</loc>
     <changefreq>${page.changefreq}</changefreq>
     <priority>${page.priority}</priority>
   </url>`,
@@ -155,15 +171,16 @@ function extractCategoryUrls(data: { url?: string | null }[] | null | undefined)
   }
 
   const childUrls = distinctUrls
-    .map((url) => (url.startsWith('/') ? url : `/${url}`))
-    .filter((url) => url !== '/recipes');
+    .map((url) => ensureKitchenPrefix(url))
+    .filter((url) => url !== '/kitchen/recipes');
 
-  return ['/recipes', ...childUrls];
+  return ['/kitchen/recipes', ...childUrls];
 }
 
 // 2. Concrete Strategy: Categories
 export class CategoriesSitemap implements ISitemap {
   async generate(baseUrl: string): Promise<string> {
+    const rootUrl = stripKitchenSuffix(baseUrl);
     const urls: string[] = [];
 
     try {
@@ -202,16 +219,22 @@ export class CategoriesSitemap implements ISitemap {
 
       urls.push(
         ...extractCategoryUrls(categoriesRes?.data as { url?: string | null }[] | null),
-        ...extractTaxonomyUrls(holidaysRes?.data as { slug?: string | null }[] | null, '/holidays'),
-        ...extractTaxonomyUrls(methodsRes?.data as { slug?: string | null }[] | null, '/methods'),
+        ...extractTaxonomyUrls(
+          holidaysRes?.data as { slug?: string | null }[] | null,
+          '/kitchen/holidays',
+        ),
+        ...extractTaxonomyUrls(
+          methodsRes?.data as { slug?: string | null }[] | null,
+          '/kitchen/methods',
+        ),
         ...extractTaxonomyUrls(
           specialDietsRes?.data as { slug?: string | null }[] | null,
-          '/special-diets',
+          '/kitchen/special-diets',
         ),
       );
 
       if (typeof theBestRes?.count === 'number' && theBestRes.count > 0) {
-        urls.push('/the-best-recipes');
+        urls.push('/kitchen/the-best-recipes');
       }
     } catch {
       // Fallback if database query fails: generate empty urlset
@@ -220,7 +243,7 @@ export class CategoriesSitemap implements ISitemap {
     const urlsXml = urls
       .map(
         (url) => `  <url>
-    <loc>${baseUrl}${escapeXml(url)}</loc>
+    <loc>${rootUrl}${escapeXml(url)}</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>`,
@@ -250,7 +273,8 @@ function buildRecipeImageTag(image: string | null | undefined, optimizeImage: st
 }
 
 function buildRecipeUrlXml(recipe: SitemapRecipe, baseUrl: string, optimizeImage: string): string {
-  const loc = `${baseUrl}/recipe/${escapeXml(recipe.slug)}`;
+  const rootUrl = stripKitchenSuffix(baseUrl);
+  const loc = `${rootUrl}/kitchen/recipe/${escapeXml(recipe.slug)}`;
   const lastmodDate = recipe.updated_at || recipe.created_at;
   const lastmodTag = lastmodDate ? `\n    <lastmod>${lastmodDate.split('T')[0]}</lastmod>` : '';
   const imageTag = buildRecipeImageTag(recipe.image, optimizeImage);
