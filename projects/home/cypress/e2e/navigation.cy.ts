@@ -31,13 +31,17 @@ describe('Site Navigation Flows', () => {
     cy.get('dm-home').should('be.visible');
   });
 
-  it('verify Kitchen navigation links → contain external link target', () => {
-    cy.get('dml-header-nav')
-      .contains('a', 'Kitchen')
-      .should('have.attr', 'href')
-      .and('not.be.empty');
+  it('verify Kitchen navigation links → navigate via SPA to /kitchen and /kitchen/recipe-index', () => {
+    cy.get('dml-header-nav').contains('a', 'Kitchen').should('have.attr', 'href', '/kitchen');
 
-    cy.get('dm-footer').contains('a', 'Kitchen').should('have.attr', 'href').and('not.be.empty');
+    cy.get('dml-header-nav')
+      .contains('a', 'Recipes')
+      .should('have.attr', 'href', '/kitchen/recipe-index');
+
+    cy.get('dm-footer').contains('a', 'Kitchen').should('have.attr', 'href', '/kitchen');
+
+    cy.get('dml-header-nav').contains('a', 'Kitchen').click();
+    cy.url().should('eq', `${Cypress.config().baseUrl}/kitchen`);
   });
 
   it('click Contact link in footer → navigates to /contact', () => {
@@ -54,10 +58,13 @@ describe('Site Navigation Flows', () => {
     cy.get('dm-dynamic-page').should('be.visible');
   });
 
-  it('navigate to nested unrecognized route → redirects back to home /', () => {
-    cy.visit('/unknown/nested/route');
+  it('navigate to nested unrecognized route → displays unified 404 page with navigation links', () => {
+    cy.visit('/unknown/nested/route', { failOnStatusCode: false });
 
-    cy.url().should('eq', `${Cypress.config().baseUrl}/`);
-    cy.get('dm-home').should('be.visible');
+    cy.url().should('eq', `${Cypress.config().baseUrl}/unknown/nested/route`);
+    cy.get('dm-not-found').should('be.visible');
+    cy.get('dm-not-found a[href="/kitchen"]').should('be.visible');
+    cy.get('dm-not-found a[href="/kitchen/recipe-index"]').should('be.visible');
+    cy.get('dm-not-found a[href="/"]').should('be.visible');
   });
 });
