@@ -5,14 +5,7 @@ import { CookieService } from '../services/cookie/cookie.service';
 import { getAppBaseUrl } from '../utils/environment';
 
 function isApiRequest(url: string): boolean {
-  return (
-    url.startsWith('/api/') ||
-    url.startsWith('/kitchen/api/') ||
-    url.startsWith('/home/api/') ||
-    url === '/config' ||
-    url === '/kitchen/config' ||
-    url === '/home/config'
-  );
+  return url.startsWith('/api/') || url === '/config';
 }
 
 function getHeaderValue(incomingRequest: unknown, name: string): string | null {

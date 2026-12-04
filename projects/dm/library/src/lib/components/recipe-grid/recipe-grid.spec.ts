@@ -91,4 +91,18 @@ describe('RecipeGrid Component', () => {
     const card = fixture.debugElement.query(By.css('dml-recipe-card'));
     expect(card.componentInstance.maxDescriptionLength()).toBe(100);
   });
+
+  it('should forward default /kitchen/recipe and custom recipeBasePath to dml-recipe-card', () => {
+    fixture.componentRef.setInput('recipes', mockRecipes);
+    fixture.detectChanges();
+
+    const defaultCard = fixture.debugElement.query(By.css('dml-recipe-card'));
+    expect(defaultCard.componentInstance.recipeBasePath()).toBe('/kitchen/recipe');
+
+    fixture.componentRef.setInput('recipeBasePath', '/custom/recipe');
+    fixture.detectChanges();
+
+    const customCard = fixture.debugElement.query(By.css('dml-recipe-card'));
+    expect(customCard.componentInstance.recipeBasePath()).toBe('/custom/recipe');
+  });
 });

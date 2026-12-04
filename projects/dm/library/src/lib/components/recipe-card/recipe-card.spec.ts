@@ -75,7 +75,7 @@ describe('RecipeCard Component', () => {
     expect(matCard).toBeTruthy();
 
     const outerLink = compiled.querySelector('a');
-    expect(outerLink?.getAttribute('href')).toContain('/recipe/delicious-lemon-tart');
+    expect(outerLink?.getAttribute('href')).toContain('/kitchen/recipe/delicious-lemon-tart');
 
     const title = compiled.querySelector('h3');
     expect(title?.textContent?.trim()).toBe('Delicious Lemon Tart');
@@ -167,5 +167,15 @@ describe('RecipeCard Component', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const desc = compiled.querySelector('p');
     expect(desc?.textContent?.trim()).toBe('1234567890...');
+  });
+
+  it('should respect custom recipeBasePath input', () => {
+    fixture.componentRef.setInput('recipeBasePath', '/custom/recipe');
+    fixture.componentRef.setInput('variant', 'card-link');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const link = compiled.querySelector('a');
+    expect(link?.getAttribute('href')).toContain('/custom/recipe/delicious-lemon-tart');
   });
 });
