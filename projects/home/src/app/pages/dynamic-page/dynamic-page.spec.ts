@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Page, PagesService } from '../../services/pages.service';
@@ -217,5 +217,63 @@ describe('DynamicPage (home)', () => {
     expect(component['safeContent']()).toBeNull();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.story')?.innerHTML).toBe('');
+  });
+
+  it('should intercept internal relative anchor clicks via Router and leave external/new-tab/modified clicks alone', async () => {
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    mockPagesService.getPage.mockResolvedValue({
+      id: 'about-links',
+      slug: 'home:about',
+      title: 'About',
+      updated_at: '2026-10-25',
+      content: `
+        <a id="internal" href="/kitchen">Visit the Kitchen</a>
+        <a id="external" href="https://example.com">External</a>
+        <a id="newtab" href="/contact" target="_blank">New Tab</a>
+        <a id="download" href="/menu.pdf" download>Download</a>
+      `,
+    });
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    const internalLink = compiled.querySelector('#internal') as HTMLAnchorElement;
+    const clickEvent = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    internalLink.dispatchEvent(clickEvent);
+    expect(clickEvent.defaultPrevented).toBe(true);
+    expect(navSpy).toHaveBeenCalledWith('/kitchen');
+
+    navSpy.mockClear();
+    const ctrlClick = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      ctrlKey: true,
+    });
+    internalLink.dispatchEvent(ctrlClick);
+    expect(navSpy).not.toHaveBeenCalled();
+
+    const externalLink = compiled.querySelector('#external') as HTMLAnchorElement;
+    externalLink.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+    );
+    expect(navSpy).not.toHaveBeenCalled();
+
+    const newTabLink = compiled.querySelector('#newtab') as HTMLAnchorElement;
+    newTabLink.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+    );
+    expect(navSpy).not.toHaveBeenCalled();
+
+    const downloadLink = compiled.querySelector('#download') as HTMLAnchorElement;
+    downloadLink.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+    );
+    expect(navSpy).not.toHaveBeenCalled();
   });
 });

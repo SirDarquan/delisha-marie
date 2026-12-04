@@ -7,7 +7,7 @@ import {
   resource,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ColoredHeaderComponent } from '../../components/colored-header/colored-header';
 import { Sidebar } from '../../components/sidebar/sidebar';
 import { Page, PagesService } from '../../services/pages.service';
@@ -16,6 +16,9 @@ import { useOptimizedContent } from '../../utils/optimized-content';
 @Component({
   selector: 'dm-dynamic-page',
   imports: [ColoredHeaderComponent, Sidebar],
+  host: {
+    '(click)': 'onContentClick($event)',
+  },
   template: `
     @if (showSidebar()) {
       <div class="into-the-box py-12">
@@ -93,9 +96,36 @@ import { useOptimizedContent } from '../../utils/optimized-content';
 })
 export class DynamicPage {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly pagesService = inject(PagesService);
   private readonly _params = toSignal(this.route.params);
   private readonly _data = toSignal(this.route.data);
+
+  protected onContentClick(event: MouseEvent): void {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    const anchor = target?.closest('a[href]') as HTMLAnchorElement | null;
+    if (!anchor || anchor.hasAttribute('download')) {
+      return;
+    }
+    if (anchor.target && anchor.target !== '_self') {
+      return;
+    }
+    const href = anchor.getAttribute('href');
+    if (href?.startsWith('/') && !href.startsWith('//')) {
+      event.preventDefault();
+      void this.router.navigateByUrl(href);
+    }
+  }
 
   // Tailwind safelist for dynamic database page HTML:
   // grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-2 gap-3 gap-6 gap-12 p-6 p-8 md:p-12 rounded-xl rounded-2xl rounded-3xl rounded-full bg-[var(--mat-sys-surface-container)] bg-[var(--mat-sys-surface-container-high)] bg-gradient-to-r from-[var(--mat-sys-surface-container)] to-[var(--mat-sys-surface-container-high)] border border-[var(--mat-sys-outline-variant)] border-[var(--mat-sys-outline-variant)]/40 text-[var(--mat-sys-primary)] text-[var(--mat-sys-tertiary)] text-[var(--mat-sys-on-surface)] text-[var(--mat-sys-on-surface-variant)] !bg-[var(--mat-sys-primary)] !text-black !font-semibold !px-8 !py-4 !py-6 !text-base !text-3xl shadow-xl shadow-2xl backdrop-blur-md sm:flex-row sm:text-left no-underline space-y-4 space-y-6
