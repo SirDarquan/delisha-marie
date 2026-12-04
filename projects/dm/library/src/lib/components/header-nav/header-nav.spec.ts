@@ -145,4 +145,17 @@ describe('HeaderNav', () => {
     const toggles = compiled.querySelectorAll('mat-slide-toggle');
     expect(toggles).toHaveLength(0);
   });
+
+  it('should bind data-flip-id on desktop links when flipId is specified', () => {
+    fixture.componentRef.setInput('menuLinks', [
+      { label: 'Kitchen', path: '/kitchen', icon: 'restaurant_menu', flipId: 'section-kitchen' },
+      { label: 'About', path: '/about' },
+    ]);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const links = compiled.querySelectorAll('nav a');
+    expect(links[0].getAttribute('data-flip-id')).toBe('section-kitchen');
+    expect(links[1].getAttribute('data-flip-id')).toBeNull();
+  });
 });

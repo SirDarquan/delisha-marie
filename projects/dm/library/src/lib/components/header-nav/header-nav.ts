@@ -69,7 +69,9 @@ import { MenuLink } from '../../types/menu';
             mat-button
             [routerLink]="link.path"
             routerLinkActive="!text-[var(--mat-sys-primary)]"
-            class="!text-base sm:!text-lg !font-medium text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] transition-colors tracking-wide">
+            [attr.data-flip-id]="link.flipId ?? null"
+            [animate.enter]="link.flipId ? '' : 'dml-nav-item-enter'"
+            class="dml-nav-link !text-base sm:!text-lg !font-medium text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] transition-colors tracking-wide">
             @if (link.icon) {
               <mat-icon class="mr-1.5 text-[var(--mat-sys-primary)]">{{ link.icon }}</mat-icon>
             }
@@ -179,6 +181,32 @@ import { MenuLink } from '../../types/menu';
     @media (min-width: 768px) {
       .dml-mobile-nav {
         display: none !important;
+      }
+    }
+
+    .dml-nav-link {
+      transform-origin: top left;
+      will-change: transform;
+    }
+
+    .dml-nav-item-enter {
+      animation: dml-nav-fade-slide-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes dml-nav-fade-slide-in {
+      from {
+        opacity: 0;
+        transform: translateX(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dml-nav-item-enter {
+        animation: none;
       }
     }
   `,

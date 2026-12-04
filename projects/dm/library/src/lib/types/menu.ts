@@ -9,5 +9,6 @@ export interface MenuLink {
   path?: string;
   externalUrl?: string;
   icon?: string;
+  flipId?: string;
   children?: MenuLinkChild[];
 }
