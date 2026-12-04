@@ -6,20 +6,35 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { getKitchenUrl } from '../../utils/navigation';
 
 @Component({
   selector: 'dm-footer',
   imports: [RouterLink],
   template: `
     <footer
-      class="footer-bar w-full py-4 md:py-6 px-8 md:px-16 lg:px-24 xl:px-32 border-t border-[var(--mat-sys-outline-variant)] bg-[var(--mat-sys-surface-container)] backdrop-blur-md text-[var(--mat-sys-on-surface-variant)]">
-      <div class="footer-links flex flex-row items-center gap-6 md:gap-8">
+      class="footer-bar w-full py-6 px-8 md:px-16 lg:px-24 xl:px-32 gap-6 border-t border-[var(--mat-sys-outline-variant)] bg-[var(--mat-sys-surface-container)] backdrop-blur-md text-[var(--mat-sys-on-surface-variant)]">
+      <div
+        class="footer-links flex flex-wrap items-center justify-center md:justify-start gap-x-6 gap-y-2">
         <a
           href="#"
           (click)="scrollToTop($event)"
           class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
           ^ Back to the top
+        </a>
+        <a
+          routerLink="/"
+          class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
+          Home
+        </a>
+        <a
+          routerLink="/kitchen"
+          class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
+          Kitchen
+        </a>
+        <a
+          routerLink="/kitchen/recipe-index"
+          class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
+          Recipes
         </a>
         <a
           routerLink="/about"
@@ -32,9 +47,14 @@ import { getKitchenUrl } from '../../utils/navigation';
           Contact
         </a>
         <a
-          [href]="kitchenUrl"
+          routerLink="/kitchen/faq"
           class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
-          Kitchen
+          FAQ
+        </a>
+        <a
+          routerLink="/kitchen/privacy-policy"
+          class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
+          Privacy Policy
         </a>
       </div>
 
@@ -74,7 +94,6 @@ export class Footer {
   private readonly document = inject(DOCUMENT);
 
   readonly year = new Date().getFullYear();
-  readonly kitchenUrl = getKitchenUrl();
 
   scrollToTop(event: Event): void {
     event.preventDefault();

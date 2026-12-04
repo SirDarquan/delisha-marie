@@ -11,7 +11,7 @@ module.exports = defineConfig([
         'error',
         {
           type: 'attribute',
-          prefix: ['app', 'dm'],
+          prefix: ['app', 'dm', 'dml'],
           style: 'camelCase',
         },
       ],
@@ -19,7 +19,7 @@ module.exports = defineConfig([
         'error',
         {
           type: 'element',
-          prefix: ['app', 'dm'],
+          prefix: ['app', 'dm', 'dml'],
           style: 'kebab-case',
         },
       ],

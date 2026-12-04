@@ -96,4 +96,24 @@ describe('PagesService (home)', () => {
     req2.flush(mockPage);
     await p3;
   });
+
+  it('should support kitchen namespace and avoid double-prefixing kitchen: slugs', async () => {
+    const mockPage: Page = {
+      id: '4',
+      slug: 'kitchen:faq',
+      title: 'FAQ',
+      content: '<p>FAQ</p>',
+      updated_at: '2026-10-25',
+    };
+
+    const p1 = service.getPage('faq', 'kitchen');
+    const req1 = httpMock.expectOne('/api/pages/kitchen:faq');
+    req1.flush(mockPage);
+    expect(await p1).toEqual(mockPage);
+
+    const p2 = service.getPage('kitchen:privacy-policy', 'home');
+    const req2 = httpMock.expectOne('/api/pages/kitchen:privacy-policy');
+    req2.flush(mockPage);
+    expect(await p2).toEqual(mockPage);
+  });
 });

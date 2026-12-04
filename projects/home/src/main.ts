@@ -13,6 +13,18 @@ initBotId({
       path: '/api/contacts',
       method: 'POST',
     },
+    {
+      path: '/api/subscriber',
+      method: 'POST',
+    },
+    {
+      path: '/api/recipes/*/comments',
+      method: 'POST',
+    },
+    {
+      path: '/api/send-recipe',
+      method: 'POST',
+    },
   ],
 });
 bootstrapApplication(App, appConfig).catch((err) => console.error(err));

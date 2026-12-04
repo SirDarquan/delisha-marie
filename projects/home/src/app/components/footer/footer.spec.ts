@@ -29,21 +29,25 @@ describe('Footer', () => {
     expect(compiled.textContent).toContain(`© ${currentYear} Delisha Marie. Designed by The One.`);
   });
 
-  it('should render links for About, Contact, and Kitchen', () => {
+  it('should render links for Home, Kitchen, Recipes, About, Contact, FAQ, and Privacy Policy', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const links = Array.from(compiled.querySelectorAll('a'));
 
-    const aboutLink = links.find((a) => a.textContent?.trim() === 'About');
-    expect(aboutLink).toBeTruthy();
-    expect(aboutLink?.getAttribute('href')).toBe('/about');
+    const expected: [string, string][] = [
+      ['Home', '/'],
+      ['Kitchen', '/kitchen'],
+      ['Recipes', '/kitchen/recipe-index'],
+      ['About', '/about'],
+      ['Contact', '/contact'],
+      ['FAQ', '/kitchen/faq'],
+      ['Privacy Policy', '/kitchen/privacy-policy'],
+    ];
 
-    const contactLink = links.find((a) => a.textContent?.trim() === 'Contact');
-    expect(contactLink).toBeTruthy();
-    expect(contactLink?.getAttribute('href')).toBe('/contact');
-
-    const kitchenLink = links.find((a) => a.textContent?.trim() === 'Kitchen');
-    expect(kitchenLink).toBeTruthy();
-    expect(kitchenLink?.getAttribute('href')).toBe(component.kitchenUrl);
+    for (const [label, href] of expected) {
+      const link = links.find((a) => a.textContent?.trim() === label);
+      expect(link).toBeTruthy();
+      expect(link?.getAttribute('href')).toBe(href);
+    }
   });
 
   it('should scroll to top when "^ Back to the top" is clicked', () => {

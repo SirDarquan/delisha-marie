@@ -42,22 +42,26 @@ describe('Header', () => {
     expect(logoLink?.textContent).toContain('Marie');
   });
 
-  it('should render navigation links for About, Contact, and Kitchen', () => {
+  it('should render navigation links for Kitchen, Recipes, About, and Contact', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const navLinks = compiled.querySelectorAll('nav a');
-    expect(navLinks).toHaveLength(3);
-
-    // About link
-    expect(navLinks[0].textContent).toContain('About');
-    expect(navLinks[0].getAttribute('href')).toBe('/about');
-
-    // Contact link
-    expect(navLinks[1].textContent).toContain('Contact');
-    expect(navLinks[1].getAttribute('href')).toBe('/contact');
+    expect(navLinks).toHaveLength(4);
 
     // Kitchen link
-    expect(navLinks[2].textContent).toContain('Kitchen');
-    expect(navLinks[2].getAttribute('href')).toBe(component.kitchenUrl);
+    expect(navLinks[0].textContent).toContain('Kitchen');
+    expect(navLinks[0].getAttribute('href')).toBe('/kitchen');
+
+    // Recipes link
+    expect(navLinks[1].textContent).toContain('Recipes');
+    expect(navLinks[1].getAttribute('href')).toBe('/kitchen/recipe-index');
+
+    // About link
+    expect(navLinks[2].textContent).toContain('About');
+    expect(navLinks[2].getAttribute('href')).toBe('/about');
+
+    // Contact link
+    expect(navLinks[3].textContent).toContain('Contact');
+    expect(navLinks[3].getAttribute('href')).toBe('/contact');
   });
 
   it('should render mobile hamburger menu button', () => {

@@ -12,26 +12,32 @@ export interface Page {
   updated_at: string;
 }
 
+interface CachedPageEntry {
+  promise: Promise<Page | null>;
+  expiresAt: number;
+}
+
+const PAGE_CACHE_TTL_MS = 5000;
+
 @Service()
 export class PagesService {
   private readonly http = inject(HttpClient);
-  private readonly pageCache = new Map<string, Promise<Page | null>>();
+  private readonly pageCache = new Map<string, CachedPageEntry>();
 
-  getPage(slug: string): Promise<Page | null> {
-    const cleanSlug = slug.startsWith('home:') ? slug.slice(5) : slug;
-    const namespacedSlug = `home:${cleanSlug}`;
+  getPage(slug: string, namespace: 'home' | 'kitchen' = 'home'): Promise<Page | null> {
+    const namespacedSlug =
+      slug.startsWith('home:') || slug.startsWith('kitchen:') ? slug : `${namespace}:${slug}`;
 
-    let cached = this.pageCache.get(namespacedSlug);
-    if (!cached) {
-      cached = firstValueFrom(this.http.get<Page>(`/api/pages/${namespacedSlug}`)).catch(
-        () => null,
-      );
-      this.pageCache.set(namespacedSlug, cached);
-
-      setTimeout(() => {
-        this.pageCache.delete(namespacedSlug);
-      }, 5000);
+    const now = Date.now();
+    const cached = this.pageCache.get(namespacedSlug);
+    if (cached && now < cached.expiresAt) {
+      return cached.promise;
     }
-    return cached;
+
+    const promise = firstValueFrom(this.http.get<Page>(`/api/pages/${namespacedSlug}`)).catch(
+      () => null,
+    );
+    this.pageCache.set(namespacedSlug, { promise, expiresAt: now + PAGE_CACHE_TTL_MS });
+    return promise;
   }
 }

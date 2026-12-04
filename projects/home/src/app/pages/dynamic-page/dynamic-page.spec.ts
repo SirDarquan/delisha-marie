@@ -75,7 +75,7 @@ describe('DynamicPage (home)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(mockPagesService.getPage).toHaveBeenCalledWith('about');
+    expect(mockPagesService.getPage).toHaveBeenCalledWith('about', 'home');
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('dm-colored-header')).toBeTruthy();
     expect(compiled.querySelector('h1')?.textContent).toContain('About');
@@ -109,10 +109,39 @@ describe('DynamicPage (home)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(mockPagesService.getPage).toHaveBeenCalledWith('custom');
+    expect(mockPagesService.getPage).toHaveBeenCalledWith('custom', 'home');
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.innerHTML).toContain('material-icons !text-3xl');
     expect(compiled.innerHTML).toContain(component.kitchenUrl);
+  });
+
+  it('should render sidebar and use kitchen namespace when route data enables showSidebar', async () => {
+    const faqPage: Page = {
+      id: 'faq',
+      title: 'FAQ',
+      slug: 'kitchen:faq',
+      content: '<p>Frequently asked questions.</p>',
+      updated_at: '2026-10-25',
+    };
+    mockPagesService.getPage.mockResolvedValue(faqPage);
+    routeParams$.next({});
+    routeData$.next({ slug: 'faq', namespace: 'kitchen', showSidebar: true });
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(mockPagesService.getPage).toHaveBeenCalledWith('faq', 'kitchen');
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('dml-sidebar')).toBeTruthy();
+    expect(compiled.textContent).toContain('Frequently asked questions.');
+
+    mockPagesService.getPage.mockResolvedValue(null);
+    routeData$.next({ slug: 'missing-faq', namespace: 'kitchen', showSidebar: true });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(compiled.textContent).toContain('Page Not Found');
   });
 
   it('should show loading state while page is loading', () => {

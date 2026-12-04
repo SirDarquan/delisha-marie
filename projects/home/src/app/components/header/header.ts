@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/core';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { HeaderLogo, HeaderNav, MenuLink } from '@dm/library';
-import { getKitchenUrl } from '../../utils/navigation';
 
 @Component({
   selector: 'dm-header',
@@ -29,12 +28,12 @@ import { getKitchenUrl } from '../../utils/navigation';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Header {
-  readonly kitchenUrl = getKitchenUrl();
   protected readonly logoWords = ['Delisha', 'Marie'];
 
   protected readonly menuLinks: MenuLink[] = [
+    { path: '/kitchen', label: 'Kitchen', icon: 'restaurant_menu' },
+    { path: '/kitchen/recipe-index', label: 'Recipes' },
     { path: '/about', label: 'About' },
     { path: '/contact', label: 'Contact' },
-    { externalUrl: this.kitchenUrl, label: 'Kitchen', icon: 'restaurant_menu' },
   ];
 }
