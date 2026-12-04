@@ -23,9 +23,15 @@ describe('Kitchen Global Navigation', () => {
     cy.visit('/kitchen');
   });
 
-  it('should render the Kitchen homepage with dm-header, dm-footer, and primary brand element', () => {
+  it("should render the Kitchen homepage with split Delisha Marie's Kitchen logo and contextual nav", () => {
     cy.get('dm-header').should('be.visible');
     cy.get('dml-header-logo').should('be.visible');
+    cy.get('dml-header-logo a[href="/"]').should('contain.text', "Marie's");
+    cy.get('dml-header-logo a[href="/kitchen"]').should('contain.text', 'Kitchen');
+    cy.get('dml-header-nav')
+      .contains('a', 'Recipes')
+      .should('have.attr', 'href', '/kitchen/recipe-index');
+    cy.get('dml-header-nav').should('not.contain.text', 'Kitchen');
     cy.get('dm-footer').should('exist');
 
     cy.title().should('eq', "Home | Delisha Marie's Kitchen");

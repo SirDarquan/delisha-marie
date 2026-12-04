@@ -31,17 +31,26 @@ describe('Site Navigation Flows', () => {
     cy.get('dm-home').should('be.visible');
   });
 
-  it('verify Kitchen navigation links → navigate via SPA to /kitchen and /kitchen/recipe-index', () => {
+  it("verify Kitchen navigation links → morph header logo to Delisha Marie's Kitchen and swap Kitchen with Recipes", () => {
     cy.get('dml-header-nav').contains('a', 'Kitchen').should('have.attr', 'href', '/kitchen');
-
-    cy.get('dml-header-nav')
-      .contains('a', 'Recipes')
-      .should('have.attr', 'href', '/kitchen/recipe-index');
-
+    cy.get('dml-header-nav').should('not.contain.text', 'Recipes');
     cy.get('dm-footer').contains('a', 'Kitchen').should('have.attr', 'href', '/kitchen');
 
     cy.get('dml-header-nav').contains('a', 'Kitchen').click();
     cy.url().should('eq', `${Cypress.config().baseUrl}/kitchen`);
+
+    cy.get('dml-header-logo a[href="/"]').should('contain.text', "Marie's");
+    cy.get('dml-header-logo a[href="/kitchen"]').should('contain.text', 'Kitchen');
+    cy.get('dml-header-nav')
+      .contains('a', 'Recipes')
+      .should('have.attr', 'href', '/kitchen/recipe-index');
+    cy.get('dml-header-nav').should('not.contain.text', 'Kitchen');
+
+    cy.get('dml-header-logo a[href="/"]').click();
+    cy.url().should('eq', `${Cypress.config().baseUrl}/`);
+    cy.get('dml-header-logo a[href="/kitchen"]').should('not.exist');
+    cy.get('dml-header-nav').contains('a', 'Kitchen').should('have.attr', 'href', '/kitchen');
+    cy.get('dml-header-nav').should('not.contain.text', 'Recipes');
   });
 
   it('click Contact link in footer → navigates to /contact', () => {
