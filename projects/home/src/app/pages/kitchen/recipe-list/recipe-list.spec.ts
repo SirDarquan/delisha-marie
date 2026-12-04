@@ -178,10 +178,9 @@ describe('RecipeList', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const breadcrumbs = component.breadcrumbItems();
-    expect(breadcrumbs).toHaveLength(3);
-    expect(breadcrumbs[0]).toEqual({ label: 'Home', url: '/' });
-    expect(breadcrumbs[1]).toEqual({ label: 'Kitchen', url: '/kitchen' });
-    expect(breadcrumbs[2].label).toBe('Recipes');
+    expect(breadcrumbs).toHaveLength(2);
+    expect(breadcrumbs[0]).toEqual({ label: 'Kitchen', url: '/kitchen' });
+    expect(breadcrumbs[1].label).toBe('Recipes');
   });
 
   it('should compute breadcrumbs with category and subcategory', async () => {
@@ -190,12 +189,11 @@ describe('RecipeList', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const breadcrumbs = component.breadcrumbItems();
-    expect(breadcrumbs).toHaveLength(5);
-    expect(breadcrumbs[0]).toEqual({ label: 'Home', url: '/' });
-    expect(breadcrumbs[1]).toEqual({ label: 'Kitchen', url: '/kitchen' });
-    expect(breadcrumbs[2]).toEqual({ label: 'Recipes', url: '/kitchen/recipes' });
-    expect(breadcrumbs[3]).toEqual({ label: 'Desserts', url: '/kitchen/recipes/desserts' });
-    expect(breadcrumbs[4].label).toBe('Cakes');
+    expect(breadcrumbs).toHaveLength(4);
+    expect(breadcrumbs[0]).toEqual({ label: 'Kitchen', url: '/kitchen' });
+    expect(breadcrumbs[1]).toEqual({ label: 'Recipes', url: '/kitchen/recipes' });
+    expect(breadcrumbs[2]).toEqual({ label: 'Desserts', url: '/kitchen/recipes/desserts' });
+    expect(breadcrumbs[3].label).toBe('Cakes');
   });
 
   it('should navigate on page change and scroll to top', async () => {
@@ -389,12 +387,12 @@ describe('RecipeList', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const breadcrumbs = component.breadcrumbItems();
-    expect(breadcrumbs).toHaveLength(4);
-    expect(breadcrumbs[1]).toEqual({ label: 'Kitchen', url: '/kitchen' });
-    expect(breadcrumbs[2].label).toBe('Recipes');
-    expect(breadcrumbs[2].url).toBe('/kitchen/recipes');
-    expect(breadcrumbs[3].label).toBe('Page 2');
-    expect(breadcrumbs[3].url).toBeUndefined();
+    expect(breadcrumbs).toHaveLength(3);
+    expect(breadcrumbs[0]).toEqual({ label: 'Kitchen', url: '/kitchen' });
+    expect(breadcrumbs[1].label).toBe('Recipes');
+    expect(breadcrumbs[1].url).toBe('/kitchen/recipes');
+    expect(breadcrumbs[2].label).toBe('Page 2');
+    expect(breadcrumbs[2].url).toBeUndefined();
   });
 
   it('should fall back to recipes method if url segments are empty', async () => {
@@ -461,7 +459,7 @@ describe('RecipeList', () => {
         typeof this[0] === 'object' &&
         this[0] !== null &&
         'label' in this[0] &&
-        (this[0] as { label?: string }).label === 'Home'
+        (this[0] as { label?: string }).label === 'Kitchen'
       ) {
         return undefined;
       }
@@ -473,7 +471,7 @@ describe('RecipeList', () => {
       fixture.detectChanges();
       await fixture.whenStable();
       const breadcrumbs = component.breadcrumbItems();
-      expect(breadcrumbs).toHaveLength(4);
+      expect(breadcrumbs).toHaveLength(3);
     } finally {
       atSpy.mockRestore();
     }
@@ -588,10 +586,10 @@ describe('RecipeList', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const breadcrumbs = component.breadcrumbItems();
-    expect(breadcrumbs).toHaveLength(5);
-    expect(breadcrumbs[3].label).toBe('Desserts');
-    expect(breadcrumbs[3].url).toBe('/kitchen/recipes/desserts');
-    expect(breadcrumbs[4].label).toBe('Page 2');
+    expect(breadcrumbs).toHaveLength(4);
+    expect(breadcrumbs[2].label).toBe('Desserts');
+    expect(breadcrumbs[2].url).toBe('/kitchen/recipes/desserts');
+    expect(breadcrumbs[3].label).toBe('Page 2');
   });
 
   it('should call recipeService with correct parameters', async () => {

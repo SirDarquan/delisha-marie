@@ -264,9 +264,11 @@ export class RecipeDetail {
     if (!r?.breadcrumbs) return [];
     const idx = r.breadcrumbs.main;
     const items = typeof idx === 'number' ? r.breadcrumbs.items[idx] : [];
-    return (items || []).map((item) =>
-      item.url && item.url !== '/' ? { ...item, url: prefixKitchenUrl(item.url) } : item,
-    );
+    return (items || [])
+      .filter((item) => item.label !== 'Home')
+      .map((item) =>
+        item.url && item.url !== '/' ? { ...item, url: prefixKitchenUrl(item.url) } : item,
+      );
   });
 
   private readonly sanitizer = inject(DomSanitizer);

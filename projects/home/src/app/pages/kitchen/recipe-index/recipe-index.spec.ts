@@ -129,7 +129,7 @@ describe('RecipeIndex', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const breadcrumbs = compiled.querySelector('dml-breadcrumbs');
     expect(breadcrumbs).toBeTruthy();
-    expect(breadcrumbs?.textContent).toContain('Home');
+    expect(breadcrumbs?.textContent).toContain('Kitchen');
     expect(breadcrumbs?.textContent).toContain('Recipe Index');
   });
 

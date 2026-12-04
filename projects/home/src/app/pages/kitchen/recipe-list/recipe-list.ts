@@ -208,10 +208,7 @@ export class RecipeList {
   });
 
   readonly breadcrumbItems = computed((): BreadcrumbItem[] => {
-    const items: BreadcrumbItem[] = [
-      { label: 'Home', url: '/' },
-      { label: 'Kitchen', url: '/kitchen' },
-    ];
+    const items: BreadcrumbItem[] = [{ label: 'Kitchen', url: '/kitchen' }];
     const root = this.rootType();
     const cat = this.categorySlug();
     const sub = this.subCategorySlug();

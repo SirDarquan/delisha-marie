@@ -577,14 +577,12 @@ describe('Recipes Router API', () => {
       expect(res.body.breadcrumbs.main).toBe(0);
       expect(res.body.breadcrumbs.items).toHaveLength(2);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
         { label: 'Kitchen', url: '/kitchen' },
         { label: 'Recipes', url: '/kitchen/recipes' },
         { label: 'Dinner', url: '/kitchen/recipes/dinner' },
         { label: 'Recipe 1', url: '/kitchen/recipe/r1' },
       ]);
       expect(res.body.breadcrumbs.items[1]).toEqual([
-        { label: 'Home', url: '/' },
         { label: 'Kitchen', url: '/kitchen' },
         { label: 'Recipes', url: '/kitchen/recipes' },
         { label: 'Dinner', url: '/kitchen/recipes/dinner' },
@@ -791,7 +789,6 @@ describe('Recipes Router API', () => {
       const res = await createRequestMock(recipesRouter)().get('/api/recipes/r2');
       expect(res.status).toBe(200);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
         { label: 'Kitchen', url: '/kitchen' },
         { label: 'The Best Recipes', url: '/kitchen/the-best-recipes' },
         { label: 'The Best Dinner', url: '/kitchen/the-best-recipes/the-best-dinner' },
@@ -856,7 +853,6 @@ describe('Recipes Router API', () => {
       const res = await createRequestMock(recipesRouter)().get('/api/recipes/r4');
       expect(res.status).toBe(200);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
         { label: 'Kitchen', url: '/kitchen' },
         { label: 'The Best Recipes', url: '/kitchen/the-best-recipes' },
         { label: 'Recipe 4', url: '/kitchen/recipe/r4' },
@@ -923,7 +919,6 @@ describe('Recipes Router API', () => {
       const res = await createRequestMock(recipesRouter)().get('/api/recipes/r5');
       expect(res.status).toBe(200);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
         { label: 'Kitchen', url: '/kitchen' },
         { label: 'Recipes', url: '/kitchen/recipes' },
         { label: 'Dinner', url: '/kitchen/recipes/dinner' },
@@ -986,7 +981,6 @@ describe('Recipes Router API', () => {
       );
       expect(res.status).toBe(200);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
         { label: 'Kitchen', url: '/kitchen' },
         { label: 'Recipes', url: '/kitchen/recipes' },
         { label: 'Dinner', url: '/kitchen/recipes/dinner' },
@@ -1045,7 +1039,6 @@ describe('Recipes Router API', () => {
       const res = await createRequestMock(recipesRouter)().get('/api/recipes/r3');
       expect(res.status).toBe(200);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
         { label: 'Kitchen', url: '/kitchen' },
         { label: 'Recipes', url: '/kitchen/recipes' },
         { label: 'Recipe 3', url: '/kitchen/recipe/r3' },
@@ -1125,7 +1118,6 @@ describe('Recipes Router API', () => {
       const res = await createRequestMock(recipesRouter)().get('/api/recipes/r1');
       expect(res.status).toBe(200);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
         { label: 'Kitchen', url: '/kitchen' },
         { label: 'Recipes', url: '/kitchen/recipes' },
         { label: 'Dinner', url: '/kitchen/recipes/dinner' },
@@ -1776,7 +1768,6 @@ describe('Recipes Router API', () => {
         },
       ]);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
         { label: 'Kitchen', url: '/kitchen' },
         { label: 'Recipes', url: '/kitchen/recipes' },
         { label: 'Recipe Schema Test', url: '/kitchen/recipe/schema-slug' },
@@ -1957,8 +1948,8 @@ describe('Recipes Router API', () => {
       expect(res.status).toBe(200);
       const body = res.body as unknown as { items: { label: string }[][] };
       expect(body.items).toBeDefined();
-      expect(body.items[0][1].label).toBe('Kitchen');
-      expect(body.items[0][3].label).toBe('Dinner');
+      expect(body.items[0][0].label).toBe('Kitchen');
+      expect(body.items[0][2].label).toBe('Dinner');
     });
 
     it('should return null when recipe not found', async () => {

@@ -188,7 +188,7 @@ export class RecipeIndex {
   readonly bestRecipes = computed(() => this._data()?.bestRecipes || []);
 
   readonly breadcrumbItems = signal<BreadcrumbItem[]>([
-    { label: 'Home', url: '/' },
+    { label: 'Kitchen', url: '/kitchen' },
     { label: 'Recipe Index' },
   ]);
 }

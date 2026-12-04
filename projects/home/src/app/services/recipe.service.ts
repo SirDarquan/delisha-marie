@@ -71,7 +71,6 @@ export class RecipeService {
       main: 0,
       items: [
         [
-          { label: 'Home', url: '/' },
           { label: 'Kitchen', url: '/kitchen' },
           {
             label: schemaRecipe.theBest ? 'The Best Recipes' : 'Recipes',

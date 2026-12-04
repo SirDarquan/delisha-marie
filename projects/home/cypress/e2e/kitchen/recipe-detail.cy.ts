@@ -29,7 +29,6 @@ describe('Single Recipe Detail View', () => {
       main: 0,
       items: [
         [
-          { label: 'Home', url: '/' },
           { label: 'Kitchen', url: '/kitchen' },
           { label: 'Recipes', url: '/kitchen/recipes' },
           { label: 'Signature Beef Stew' },

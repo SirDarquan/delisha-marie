@@ -44,7 +44,6 @@ export class LatestRecipesPage {
   readonly breadcrumbItems = computed((): BreadcrumbItem[] => {
     const page = this.currentPage();
     const items: BreadcrumbItem[] = [
-      { label: 'Home', url: '/' },
       { label: 'Kitchen', url: '/kitchen' },
       { label: 'Latest Recipes', url: page > 1 ? '/kitchen' : undefined },
     ];

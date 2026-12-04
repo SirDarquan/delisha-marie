@@ -183,13 +183,11 @@ describe('RecipeDetail', () => {
 
     const breadcrumbs = component.breadcrumbItems();
 
-    expect(breadcrumbs).toHaveLength(5); // Home > Recipes > Desserts > Cakes > Test Recipe
-    expect(breadcrumbs[0].label).toBe('Home');
-    expect(breadcrumbs[0].url).toBe('/');
-    expect(breadcrumbs[1].url).toBe('/kitchen/recipes');
-    expect(breadcrumbs[2].label).toBe('Desserts');
-    expect(breadcrumbs[3].label).toBe('Cakes');
-    expect(breadcrumbs[4].label).toBe('Test Recipe');
+    expect(breadcrumbs).toHaveLength(4); // Recipes > Desserts > Cakes > Test Recipe (Home filtered)
+    expect(breadcrumbs[0].url).toBe('/kitchen/recipes');
+    expect(breadcrumbs[1].label).toBe('Desserts');
+    expect(breadcrumbs[2].label).toBe('Cakes');
+    expect(breadcrumbs[3].label).toBe('Test Recipe');
   });
 
   it('should handle breadcrumbs without subcategory', async () => {
@@ -212,9 +210,9 @@ describe('RecipeDetail', () => {
 
     const breadcrumbs = component.breadcrumbItems();
 
-    expect(breadcrumbs).toHaveLength(4); // Home > Recipes > Desserts > Test Recipe
-    expect(breadcrumbs[2].label).toBe('Desserts');
-    expect(breadcrumbs[3].label).toBe('Test Recipe');
+    expect(breadcrumbs).toHaveLength(3); // Recipes > Desserts > Test Recipe
+    expect(breadcrumbs[1].label).toBe('Desserts');
+    expect(breadcrumbs[2].label).toBe('Test Recipe');
   });
 
   it('should handle breadcrumbs without category', async () => {
@@ -236,9 +234,9 @@ describe('RecipeDetail', () => {
 
     const breadcrumbs = component.breadcrumbItems();
 
-    expect(breadcrumbs).toHaveLength(3); // Home > Recipes > Test Recipe
-    expect(breadcrumbs[1].label).toBe('Recipes');
-    expect(breadcrumbs[2].label).toBe('Test Recipe');
+    expect(breadcrumbs).toHaveLength(2); // Recipes > Test Recipe
+    expect(breadcrumbs[0].label).toBe('Recipes');
+    expect(breadcrumbs[1].label).toBe('Test Recipe');
   });
 
   it('should handle breadcrumbs with undefined content', async () => {

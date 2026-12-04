@@ -475,7 +475,6 @@ function buildBreadcrumbs(
     const mainLabel = recipe.the_best ? 'The Best Recipes' : 'Recipes';
     const mainUrl = recipe.the_best ? '/kitchen/the-best-recipes' : '/kitchen/recipes';
     breadcrumbItems.push([
-      { label: 'Home', url: '/' },
       { label: 'Kitchen', url: '/kitchen' },
       { label: mainLabel, url: mainUrl },
       { label: recipe.title, url: '/kitchen/recipe/' + recipe.slug },
@@ -484,10 +483,7 @@ function buildBreadcrumbs(
   }
 
   categories.forEach((cat) => {
-    const trail: { label: string; url?: string }[] = [
-      { label: 'Home', url: '/' },
-      { label: 'Kitchen', url: '/kitchen' },
-    ];
+    const trail: { label: string; url?: string }[] = [{ label: 'Kitchen', url: '/kitchen' }];
     const cleanCatUrl = cat.url.replace(/^\/kitchen(?=\/|$)/, '');
     const parts = cleanCatUrl.split('/').filter(Boolean);
 
@@ -504,7 +500,7 @@ function buildBreadcrumbs(
   });
 
   const prefixUrl = recipe.the_best ? '/kitchen/the-best-recipes' : '/kitchen/recipes';
-  let mainIndex = breadcrumbItems.findIndex((trail) => trail[2]?.url === prefixUrl);
+  let mainIndex = breadcrumbItems.findIndex((trail) => trail[1]?.url === prefixUrl);
   if (mainIndex === -1) mainIndex = 0;
 
   return { main: mainIndex, items: breadcrumbItems };

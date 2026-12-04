@@ -129,7 +129,6 @@ describe('RecipeService', () => {
       expect(res?.title).toBe('Schema Recipe');
       expect(res?.navigation).toEqual({ prev: null, next: null });
       expect(res?.breadcrumbs?.items[0]).toEqual([
-        { label: 'Home', url: '/' },
         { label: 'Kitchen', url: '/kitchen' },
         { label: 'Recipes', url: '/kitchen/recipes' },
         { label: 'Schema Recipe', url: '/kitchen/recipe/schema-slug' },
