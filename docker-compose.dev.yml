@@ -14,7 +14,6 @@ services:
     working_dir: /delisha-marie
     ports:
       - "4200:4200" # home
-      - "4201:4201" # kitchen
       - "4209:4209" # admin (ng serve)
       - "8080:8080" # admin
       - "4001:4001" # admin backend
