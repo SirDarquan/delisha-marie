@@ -2,6 +2,11 @@ import type { Plugin, PluginBuild } from 'esbuild';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { getAppBaseUrl } from '../../../dm/library/src/lib/utils/environment';
+import {
+  ALL_SITE_SECTIONS,
+  CHILD_SECTIONS,
+  stripSectionSuffix,
+} from '../../../dm/library/src/lib/utils/site-sections';
 
 export interface Rule {
   userAgent: string | string[];
@@ -84,69 +89,193 @@ export function parseRobotsConfig(rawConfig?: string): RobotsTxtConfig {
   }
 }
 
-export function buildRobotsTxtString(config: RobotsTxtConfig, prefix = ''): string {
-  const baseUrl = getAppBaseUrl();
+export function isDisallowAllConfig(config: RobotsTxtConfig): boolean {
+  return (
+    !config.allowLlm &&
+    !config.sitemap &&
+    Array.isArray(config.rules) &&
+    config.rules.length > 0 &&
+    config.rules.every(
+      (rule) =>
+        (!rule.allow || rule.allow.length === 0) &&
+        Array.isArray(rule.disallow) &&
+        rule.disallow.includes('/'),
+    )
+  );
+}
+
+function resolvePrefixes(prefixOrPrefixes?: string | readonly string[]): readonly string[] {
+  if (prefixOrPrefixes === undefined) {
+    return ALL_SITE_SECTIONS.map((section) => section.pathPrefix);
+  }
+  if (typeof prefixOrPrefixes === 'string') {
+    return [prefixOrPrefixes];
+  }
+  return prefixOrPrefixes;
+}
+
+function expandRulePaths(
+  entries: readonly string[],
+  prefixes: readonly string[],
+  usePrefix?: boolean,
+): string[] {
+  if (!usePrefix) {
+    return [...entries];
+  }
+  const expanded = new Set<string>();
+  for (const prefix of prefixes) {
+    for (const entry of entries) {
+      const normalized = entry.startsWith('/') ? entry : `/${entry}`;
+      expanded.add(`${prefix}${normalized}`);
+    }
+  }
+  return [...expanded];
+}
+
+function collectDiscoveryAllows(config: RobotsTxtConfig, prefixes: readonly string[]): Set<string> {
+  const allows = new Set<string>();
+  if (config.allowLlm === false) {
+    return allows;
+  }
+
+  for (const prefix of prefixes) {
+    allows.add(`${prefix}/llms.txt`);
+    allows.add(`${prefix}/llms-full.txt`);
+  }
+  return allows;
+}
+
+function normalizeSitemaps(sitemap?: string | string[]): string[] {
+  if (!sitemap) {
+    return ['/sitemap.xml'];
+  }
+  return Array.isArray(sitemap) ? sitemap : [sitemap];
+}
+
+function collectSitemapUrls(
+  config: RobotsTxtConfig,
+  baseUrl: string,
+  prefixes: readonly string[],
+): Set<string> {
+  const urls = new Set<string>();
+
+  for (const raw of normalizeSitemaps(config.sitemap)) {
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      urls.add(raw);
+      continue;
+    }
+    const normalized = raw.startsWith('/') ? raw : `/${raw}`;
+    const alreadyPrefixed = CHILD_SECTIONS.some(
+      (section) =>
+        normalized === section.pathPrefix || normalized.startsWith(`${section.pathPrefix}/`),
+    );
+    if (alreadyPrefixed) {
+      urls.add(`${baseUrl}${normalized}`);
+    } else {
+      for (const prefix of prefixes) {
+        urls.add(`${baseUrl}${prefix}${normalized}`);
+      }
+    }
+  }
+
+  return urls;
+}
+
+function formatContentSignal(contentSignal: NonNullable<Rule['contentSignal']>): string {
+  const parts: string[] = [];
+  const fields: readonly [string, string | undefined][] = [
+    ['search', contentSignal.search],
+    ['ai-input', contentSignal.aiInput],
+    ['ai-train', contentSignal.aiTrain],
+    ['use', contentSignal.use],
+  ];
+  for (const [label, value] of fields) {
+    if (value) {
+      parts.push(`${label}=${value}`);
+    }
+  }
+  return `Content-Signal: ${parts.join(', ')}\n`;
+}
+
+function formatRobotsRule(rule: Rule, prefixes: readonly string[]): string {
+  let block = '\n';
+  const agents = Array.isArray(rule.userAgent) ? rule.userAgent : [rule.userAgent];
+  for (const userAgent of agents) {
+    block += `User-agent: ${userAgent}\n`;
+  }
+
+  if (rule.contentSignal) {
+    block += formatContentSignal(rule.contentSignal);
+  }
+  if (rule.disallow) {
+    for (const disallow of expandRulePaths(rule.disallow, prefixes, rule.prefix)) {
+      block += `Disallow: ${disallow}\n`;
+    }
+  }
+  if (rule.allow) {
+    for (const allow of expandRulePaths(rule.allow, prefixes, rule.prefix)) {
+      block += `Allow: ${allow}\n`;
+    }
+  }
+  if (rule.crawlDelay) {
+    block += `Crawl-delay: ${rule.crawlDelay}\n`;
+  }
+  return block;
+}
+
+function targetsAllUserAgents(rule?: Rule): boolean {
+  if (!rule) {
+    return false;
+  }
+  if (Array.isArray(rule.userAgent)) {
+    return rule.userAgent.includes('*');
+  }
+  return rule.userAgent === '*';
+}
+
+function formatDiscoverySection(
+  config: RobotsTxtConfig,
+  baseUrl: string,
+  prefixes: readonly string[],
+): string {
+  if (isDisallowAllConfig(config)) {
+    return '';
+  }
+
+  let section = '';
+  const discoveryAllows = collectDiscoveryAllows(config, prefixes);
+  if (discoveryAllows.size > 0) {
+    if (!targetsAllUserAgents(config.rules?.at(-1))) {
+      section += '\nUser-agent: *\n';
+    }
+    for (const allowPath of discoveryAllows) {
+      section += `Allow: ${allowPath}\n`;
+    }
+  }
+
+  const sitemapUrls = collectSitemapUrls(config, baseUrl, prefixes);
+  if (sitemapUrls.size > 0) {
+    section += '\n';
+    for (const sitemapUrl of sitemapUrls) {
+      section += `Sitemap: ${sitemapUrl}\n`;
+    }
+  }
+  return section;
+}
+
+export function buildRobotsTxtString(
+  config: RobotsTxtConfig,
+  prefixOrPrefixes?: string | readonly string[],
+): string {
+  const prefixes = resolvePrefixes(prefixOrPrefixes);
+  const baseUrl = stripSectionSuffix(getAppBaseUrl());
   let robots = '# https://www.robotstxt.org/robotstxt.html\n';
 
-  config.rules?.forEach((rule) => {
-    robots += '\n';
-    if (Array.isArray(rule.userAgent)) {
-      rule.userAgent.forEach((userAgent) => {
-        robots += `User-agent: ${userAgent}\n`;
-      });
-    } else {
-      robots += `User-agent: ${rule.userAgent}\n`;
-    }
-
-    if (rule.contentSignal) {
-      const contentSignal: string[] = [];
-      if (rule.contentSignal.search) {
-        contentSignal.push(`search=${rule.contentSignal.search}`);
-      }
-      if (rule.contentSignal.aiInput) {
-        contentSignal.push(`ai-input=${rule.contentSignal.aiInput}`);
-      }
-      if (rule.contentSignal.aiTrain) {
-        contentSignal.push(`ai-train=${rule.contentSignal.aiTrain}`);
-      }
-      if (rule.contentSignal.use) {
-        contentSignal.push(`use=${rule.contentSignal.use}`);
-      }
-      robots += `Content-Signal: ${contentSignal.join(', ')}\n`;
-    }
-
-    if (rule.disallow) {
-      rule.disallow.forEach((disallow) => {
-        robots += `Disallow: ${rule.prefix ? prefix : ''}${disallow}\n`;
-      });
-    }
-
-    if (rule.allow) {
-      rule.allow.forEach((allow) => {
-        robots += `Allow: ${rule.prefix ? prefix : ''}${allow}\n`;
-      });
-    }
-
-    if (rule.crawlDelay) {
-      robots += `Crawl-delay: ${rule.crawlDelay}\n`;
-    }
-  });
-
-  if (config.allowLlm) {
-    robots += `Allow: ${prefix}/llms.txt\n`;
+  for (const rule of config.rules ?? []) {
+    robots += formatRobotsRule(rule, prefixes);
   }
 
-  if (config.sitemap) {
-    robots += '\n';
-    if (Array.isArray(config.sitemap)) {
-      config.sitemap.forEach((sitemap) => {
-        robots += `Sitemap: ${baseUrl}${prefix}${sitemap}\n`;
-      });
-    } else {
-      robots += `Sitemap: ${baseUrl}${prefix}${config.sitemap}\n`;
-    }
-  }
-
+  robots += formatDiscoverySection(config, baseUrl, prefixes);
   return robots;
 }
 
@@ -195,7 +324,7 @@ export function createRobotsTxtPlugin(
         const envKey = pluginOptions?.envKey || 'ROBOTS_TXT';
         const rawConfig = process.env[envKey];
         const config = parseRobotsConfig(rawConfig);
-        const robotsContent = buildRobotsTxtString(config, pluginOptions?.prefix || '');
+        const robotsContent = buildRobotsTxtString(config, pluginOptions?.prefix);
 
         // In Angular CLI esbuild bundler:
         // result.outputFiles entries must use the filename/relative path (e.g. 'robots.txt')

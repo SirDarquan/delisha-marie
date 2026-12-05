@@ -1,5 +1,5 @@
 import { ActivatedRouteSnapshot } from '@angular/router';
-import { MenuLink } from '@dm/library';
+import { KITCHEN_SECTION, MenuLink } from '@dm/library';
 
 export interface SiteSectionConfig {
   readonly id: string;
@@ -18,25 +18,25 @@ export const GLOBAL_MENU_LINKS: readonly MenuLink[] = [
 
 export const SITE_SECTIONS: readonly SiteSectionConfig[] = [
   {
-    id: 'kitchen',
-    pathPrefix: '/kitchen',
+    id: KITCHEN_SECTION.id,
+    pathPrefix: KITCHEN_SECTION.pathPrefix,
     brandWord: 'Kitchen',
     possessiveBase: true,
     entryLink: {
-      path: '/kitchen',
+      path: KITCHEN_SECTION.pathPrefix,
       label: 'Kitchen',
       icon: 'restaurant_menu',
       flipId: 'section-kitchen',
     },
     sectionLinks: [
       {
-        path: '/kitchen/recipe-index',
+        path: `${KITCHEN_SECTION.pathPrefix}/recipe-index`,
         label: 'Recipes',
       },
     ],
     footerLinks: [
-      { path: '/kitchen/faq', label: 'FAQ' },
-      { path: '/kitchen/privacy-policy', label: 'Privacy Policy' },
+      { path: `${KITCHEN_SECTION.pathPrefix}/faq`, label: 'FAQ' },
+      { path: `${KITCHEN_SECTION.pathPrefix}/privacy-policy`, label: 'Privacy Policy' },
     ],
   },
 ];

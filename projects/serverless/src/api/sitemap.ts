@@ -1,5 +1,16 @@
 import { VercelRequest, VercelResponse } from '@vercel/node';
-import { getAppBaseUrl } from '../../../dm/library/src/lib/utils/environment';
+import {
+  type SiteSectionDefinition,
+  stripSectionSuffix,
+} from '../../../dm/library/src/lib/utils/site-sections';
+import {
+  extractRequestPath,
+  filterPagesForSection,
+  resolveCanonicalOrigin,
+  resolveSectionFromPath,
+  setDiscoveryCacheHeaders,
+  stripPagePrefix,
+} from './discovery-utils';
 import { getSupabaseClient } from './supabase';
 
 interface SitemapRecipe {
@@ -8,6 +19,13 @@ interface SitemapRecipe {
   image?: string | null;
   updated_at?: string | null;
   created_at?: string | null;
+}
+
+interface SitemapPageEntry {
+  url: string;
+  changefreq: string;
+  priority: string;
+  lastmod?: string;
 }
 
 export const MAX_RECIPES_PER_SITEMAP = 50000;
@@ -32,60 +50,57 @@ function escapeXml(unsafe: string): string {
 
 // 1. Define the Interface
 export interface ISitemap {
-  generate(baseUrl: string, page?: number): Promise<string | null> | string | null;
+  generate(
+    originUrl: string,
+    section: SiteSectionDefinition,
+    page?: number,
+  ): Promise<string | null> | string | null;
+}
+
+function buildSitemapIndexEntry(loc: string, lastmod: string): string {
+  return `  <sitemap>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </sitemap>`;
 }
 
 // 2. Concrete Strategy: Master Sitemap
 export class MasterSitemap implements ISitemap {
-  async generate(baseUrl: string): Promise<string> {
+  async generate(originUrl: string, section: SiteSectionDefinition): Promise<string> {
+    if (!section.hasRecipes) {
+      return new PagesSitemap().generate(originUrl, section);
+    }
+
+    const sectionBaseUrl = `${stripSectionSuffix(originUrl)}${section.pathPrefix}`;
     const today = new Date().toISOString().split('T')[0];
     const recipeSitemaps: string[] = [];
 
     try {
       const supabase = await getSupabaseClient();
-      const query = supabase
+      const res = await supabase
         .from('recipes')
         .select('*', { count: 'exact', head: true })
         .eq('status', 'published')
         .lte('created_at', new Date().toISOString());
 
-      const res = await query;
       const count = res?.count;
       const limit = getRecipesPerSitemap();
-      if (typeof count === 'number') {
-        if (count > 0) {
-          recipeSitemaps.push(`  <sitemap>
-    <loc>${baseUrl}/sitemap-recipes.xml</loc>
-    <lastmod>${today}</lastmod>
-  </sitemap>`);
-          if (count > limit) {
-            const totalPages = Math.ceil(count / limit);
-            for (let page = 2; page <= totalPages; page++) {
-              recipeSitemaps.push(`  <sitemap>
-    <loc>${baseUrl}/sitemap-recipes-${page}.xml</loc>
-    <lastmod>${today}</lastmod>
-  </sitemap>`);
-            }
-          }
+      if (typeof count !== 'number') {
+        recipeSitemaps.push(buildSitemapIndexEntry(`${sectionBaseUrl}/sitemap-recipes.xml`, today));
+      } else if (count > 0) {
+        recipeSitemaps.push(buildSitemapIndexEntry(`${sectionBaseUrl}/sitemap-recipes.xml`, today));
+        const totalPages = Math.ceil(count / limit);
+        for (let page = 2; page <= totalPages; page++) {
+          recipeSitemaps.push(
+            buildSitemapIndexEntry(`${sectionBaseUrl}/sitemap-recipes-${page}.xml`, today),
+          );
         }
-      } else {
-        // Fallback when count is undefined
-        recipeSitemaps.push(`  <sitemap>
-    <loc>${baseUrl}/sitemap-recipes.xml</loc>
-    <lastmod>${today}</lastmod>
-  </sitemap>`);
       }
     } catch {
       // Fallback if database query fails
-      recipeSitemaps.push(`  <sitemap>
-    <loc>${baseUrl}/sitemap-recipes.xml</loc>
-    <lastmod>${today}</lastmod>
-  </sitemap>`);
+      recipeSitemaps.push(buildSitemapIndexEntry(`${sectionBaseUrl}/sitemap-recipes.xml`, today));
     }
 
     const sitemapsXml = [
-      `  <sitemap>\n    <loc>${baseUrl}/sitemap-pages.xml</loc>\n    <lastmod>${today}</lastmod>\n  </sitemap>`,
-      `  <sitemap>\n    <loc>${baseUrl}/sitemap-categories.xml</loc>\n    <lastmod>${today}</lastmod>\n  </sitemap>`,
+      buildSitemapIndexEntry(`${sectionBaseUrl}/sitemap-pages.xml`, today),
+      buildSitemapIndexEntry(`${sectionBaseUrl}/sitemap-categories.xml`, today),
       ...recipeSitemaps,
     ].join('\n');
 
@@ -96,41 +111,86 @@ ${sitemapsXml}
   }
 }
 
-function stripKitchenSuffix(url: string): string {
-  return url.replace(/\/kitchen\/?$/, '');
-}
-
-function ensureKitchenPrefix(url: string): string {
+export function ensureSectionPrefix(url: string, sectionPrefix: string): string {
   const normalized = url.startsWith('/') ? url : `/${url}`;
-  if (normalized === '/kitchen' || normalized.startsWith('/kitchen/')) {
+  if (!sectionPrefix) {
     return normalized;
   }
-  return `/kitchen${normalized}`;
+  if (normalized === sectionPrefix || normalized.startsWith(`${sectionPrefix}/`)) {
+    return normalized;
+  }
+  return `${sectionPrefix}${normalized}`;
 }
 
-// 2. Concrete Strategy: Static Pages
+function getStaticPagesForSection(section: SiteSectionDefinition): {
+  pages: SitemapPageEntry[];
+  reservedSlugs: Set<string>;
+} {
+  if (section.id === 'home') {
+    return {
+      pages: [
+        { url: '/', changefreq: 'weekly', priority: '1.0' },
+        { url: '/about', changefreq: 'monthly', priority: '0.7' },
+        { url: '/contact', changefreq: 'monthly', priority: '0.7' },
+      ],
+      reservedSlugs: new Set(['home', 'about', 'contact']),
+    };
+  }
+
+  return {
+    pages: [
+      { url: `${section.pathPrefix}`, changefreq: 'weekly', priority: '1.0' },
+      { url: `${section.pathPrefix}/recipe-index`, changefreq: 'weekly', priority: '0.9' },
+      { url: `${section.pathPrefix}/faq`, changefreq: 'monthly', priority: '0.6' },
+      { url: `${section.pathPrefix}/privacy-policy`, changefreq: 'yearly', priority: '0.3' },
+    ],
+    reservedSlugs: new Set(['home', 'recipe-index', 'faq', 'privacy-policy']),
+  };
+}
+
+// 2. Concrete Strategy: Section Pages
 export class PagesSitemap implements ISitemap {
-  generate(baseUrl: string): string {
-    const rootUrl = stripKitchenSuffix(baseUrl);
-    const pages = [
-      { url: '/', changefreq: 'weekly', priority: '1.0' },
-      { url: '/about', changefreq: 'monthly', priority: '0.7' },
-      { url: '/contact', changefreq: 'monthly', priority: '0.7' },
-      { url: '/kitchen', changefreq: 'weekly', priority: '1.0' },
-      { url: '/kitchen/recipe-index', changefreq: 'weekly', priority: '0.9' },
-      { url: '/kitchen/faq', changefreq: 'monthly', priority: '0.6' },
-      { url: '/kitchen/privacy-policy', changefreq: 'yearly', priority: '0.3' },
-    ];
+  async generate(originUrl: string, section: SiteSectionDefinition): Promise<string> {
+    const rootUrl = stripSectionSuffix(originUrl);
+    const { pages, reservedSlugs } = getStaticPagesForSection(section);
+
+    try {
+      const supabase = await getSupabaseClient();
+      const res = await supabase.from('pages').select('slug, updated_at');
+      const rawPages = (
+        (res?.data as { slug?: string | null; updated_at?: string | null }[] | null) ?? []
+      ).filter((p): p is { slug: string; updated_at?: string | null } => Boolean(p?.slug?.trim()));
+
+      const sectionPages = filterPagesForSection(rawPages, section.id);
+      sectionPages.sort((a, b) => stripPagePrefix(a.slug).localeCompare(stripPagePrefix(b.slug)));
+
+      for (const page of sectionPages) {
+        const cleanSlug = stripPagePrefix(page.slug);
+        if (reservedSlugs.has(cleanSlug)) {
+          continue;
+        }
+        reservedSlugs.add(cleanSlug);
+        pages.push({
+          url: `${section.pathPrefix}/${cleanSlug}`,
+          changefreq: 'monthly',
+          priority: '0.6',
+          lastmod: page.updated_at ? page.updated_at.split('T')[0] : undefined,
+        });
+      }
+    } catch {
+      // Fallback to static section pages if database query fails
+    }
 
     return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${pages
-  .map(
-    (page) => `  <url>
-    <loc>${rootUrl}${page.url}</loc>
+  .map((page) => {
+    const lastmodTag = page.lastmod ? `\n    <lastmod>${escapeXml(page.lastmod)}</lastmod>` : '';
+    return `  <url>
+    <loc>${rootUrl}${escapeXml(page.url)}</loc>${lastmodTag}
     <changefreq>${page.changefreq}</changefreq>
     <priority>${page.priority}</priority>
-  </url>`,
-  )
+  </url>`;
+  })
   .join('\n')}
 </urlset>`;
   }
@@ -141,13 +201,12 @@ function extractTaxonomyUrls(
   basePath: string,
 ): string[] {
   const items = data ?? [];
-  const distinctSlugs = Array.from(
-    new Set(
-      items
-        .map((item) => item?.slug?.trim())
-        .filter((slug): slug is string => Boolean(slug && slug.length > 0)),
+  const distinctSlugs = [
+    ...new Set(
+      items.map((item) => item?.slug?.trim()).filter((slug): slug is string => Boolean(slug)),
     ),
-  ).sort((a, b) => a.localeCompare(b));
+  ];
+  distinctSlugs.sort((a, b) => a.localeCompare(b));
 
   if (distinctSlugs.length === 0) {
     return [];
@@ -156,31 +215,37 @@ function extractTaxonomyUrls(
   return [basePath, ...distinctSlugs.map((slug) => `${basePath}/${slug}`)];
 }
 
-function extractCategoryUrls(data: { url?: string | null }[] | null | undefined): string[] {
+function extractCategoryUrls(
+  data: { url?: string | null }[] | null | undefined,
+  sectionPrefix: string,
+): string[] {
   const items = data ?? [];
-  const distinctUrls = Array.from(
-    new Set(
-      items
-        .map((cat) => cat?.url?.trim())
-        .filter((url): url is string => Boolean(url && url.length > 0)),
-    ),
-  ).sort((a, b) => a.localeCompare(b));
+  const distinctUrls = [
+    ...new Set(items.map((cat) => cat?.url?.trim()).filter((url): url is string => Boolean(url))),
+  ];
+  distinctUrls.sort((a, b) => a.localeCompare(b));
 
   if (distinctUrls.length === 0) {
     return [];
   }
 
+  const recipesBase = `${sectionPrefix}/recipes`;
   const childUrls = distinctUrls
-    .map((url) => ensureKitchenPrefix(url))
-    .filter((url) => url !== '/kitchen/recipes');
+    .map((url) => ensureSectionPrefix(url, sectionPrefix))
+    .filter((url) => url !== recipesBase);
 
-  return ['/kitchen/recipes', ...childUrls];
+  return [recipesBase, ...childUrls];
 }
 
 // 2. Concrete Strategy: Categories
 export class CategoriesSitemap implements ISitemap {
-  async generate(baseUrl: string): Promise<string> {
-    const rootUrl = stripKitchenSuffix(baseUrl);
+  async generate(originUrl: string, section: SiteSectionDefinition): Promise<string | null> {
+    if (!section.hasRecipes) {
+      return null;
+    }
+
+    const rootUrl = stripSectionSuffix(originUrl);
+    const prefix = section.pathPrefix;
     const urls: string[] = [];
 
     try {
@@ -218,23 +283,23 @@ export class CategoriesSitemap implements ISitemap {
         ]);
 
       urls.push(
-        ...extractCategoryUrls(categoriesRes?.data as { url?: string | null }[] | null),
+        ...extractCategoryUrls(categoriesRes?.data as { url?: string | null }[] | null, prefix),
         ...extractTaxonomyUrls(
           holidaysRes?.data as { slug?: string | null }[] | null,
-          '/kitchen/holidays',
+          `${prefix}/holidays`,
         ),
         ...extractTaxonomyUrls(
           methodsRes?.data as { slug?: string | null }[] | null,
-          '/kitchen/methods',
+          `${prefix}/methods`,
         ),
         ...extractTaxonomyUrls(
           specialDietsRes?.data as { slug?: string | null }[] | null,
-          '/kitchen/special-diets',
+          `${prefix}/special-diets`,
         ),
       );
 
       if (typeof theBestRes?.count === 'number' && theBestRes.count > 0) {
-        urls.push('/kitchen/the-best-recipes');
+        urls.push(`${prefix}/the-best-recipes`);
       }
     } catch {
       // Fallback if database query fails: generate empty urlset
@@ -272,9 +337,14 @@ function buildRecipeImageTag(image: string | null | undefined, optimizeImage: st
     </image:image>`;
 }
 
-function buildRecipeUrlXml(recipe: SitemapRecipe, baseUrl: string, optimizeImage: string): string {
-  const rootUrl = stripKitchenSuffix(baseUrl);
-  const loc = `${rootUrl}/kitchen/recipe/${escapeXml(recipe.slug)}`;
+function buildRecipeUrlXml(
+  recipe: SitemapRecipe,
+  originUrl: string,
+  sectionPrefix: string,
+  optimizeImage: string,
+): string {
+  const rootUrl = stripSectionSuffix(originUrl);
+  const loc = `${rootUrl}${sectionPrefix}/recipe/${escapeXml(recipe.slug)}`;
   const lastmodDate = recipe.updated_at || recipe.created_at;
   const lastmodTag = lastmodDate ? `\n    <lastmod>${lastmodDate.split('T')[0]}</lastmod>` : '';
   const imageTag = buildRecipeImageTag(recipe.image, optimizeImage);
@@ -328,13 +398,21 @@ async function fetchSitemapRecipes(
 
 /**
  * 4. DYNAMIC RECIPES SITEMAP (+ Google Image Extensions)
- * GET /sitemap-recipes.xml (Page 1), /sitemap-recipes-2.xml (Page 2), etc.
+ * GET /kitchen/sitemap-recipes.xml (Page 1), /kitchen/sitemap-recipes-2.xml (Page 2), etc.
  */
 // 2. Concrete Strategy: Recipes
 export class RecipesSitemap implements ISitemap {
   constructor(private readonly page = 1) {}
 
-  async generate(baseUrl: string, pageOverride?: number): Promise<string | null> {
+  async generate(
+    originUrl: string,
+    section: SiteSectionDefinition,
+    pageOverride?: number,
+  ): Promise<string | null> {
+    if (!section.hasRecipes) {
+      return null;
+    }
+
     const optimizeImage = process.env['OPTIMIZE_IMAGE'];
     if (!optimizeImage) {
       throw new Error('OPTIMIZE_IMAGE is required');
@@ -357,7 +435,7 @@ export class RecipesSitemap implements ISitemap {
 
       if (recipes.length > 0) {
         recipesXml = recipes
-          .map((recipe) => buildRecipeUrlXml(recipe, baseUrl, optimizeImage))
+          .map((recipe) => buildRecipeUrlXml(recipe, originUrl, section.pathPrefix, optimizeImage))
           .join('\n');
       }
     } catch (err: unknown) {
@@ -401,25 +479,18 @@ export const sitemapRoutes: Record<string, ISitemap | undefined> = new Proxy(sta
 
 // 4. The Main Handler
 export default async function sitemap(req: VercelRequest, res: VercelResponse): Promise<void> {
-  const url = new URL(req.url || '/', `http://${req.headers?.host || 'localhost'}`);
-  const rawPath = (req.query?.['path'] as string | undefined) || url.pathname;
+  const rawPath = extractRequestPath(req);
+  const resolved = resolveSectionFromPath(rawPath, SITEMAP_PATTERN);
 
-  // Extract sitemap filename e.g., '/sitemap.xml', '/sitemap-recipes.xml', '/sitemap-recipes-2.xml'
-  const match = SITEMAP_PATTERN.exec(rawPath);
-  const routeKey = match ? match[0] : '';
-
-  // Extract any prefix preceding the sitemap filename (e.g., '/kitchen', '/blog', or '')
-  const prefix = match ? rawPath.slice(0, match.index) : '';
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+  setDiscoveryCacheHeaders(res);
 
-  const rawBaseUrl = getAppBaseUrl();
-  const baseUrl = `${rawBaseUrl}${prefix}`;
-
+  const originUrl = resolveCanonicalOrigin();
   const queryPage = req.query?.['page'] ? Number(req.query['page']) : undefined;
   const isInvalidQueryPage = queryPage !== undefined && (Number.isNaN(queryPage) || queryPage < 1);
-  const handler = isInvalidQueryPage ? undefined : sitemapRoutes[routeKey];
-  const xmlContent = handler ? await handler.generate(baseUrl, queryPage) : null;
+  const handler = resolved && !isInvalidQueryPage ? sitemapRoutes[resolved.filename] : undefined;
+  const xmlContent =
+    resolved && handler ? await handler.generate(originUrl, resolved.section, queryPage) : null;
 
   if (xmlContent) {
     res.status(200).send(xmlContent);

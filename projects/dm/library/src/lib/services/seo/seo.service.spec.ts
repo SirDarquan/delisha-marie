@@ -150,4 +150,81 @@ describe('SeoService', () => {
       expect.objectContaining({ name: 'twitter:description' }),
     );
   });
+
+  it('should create and update discovery <link> elements in-place for root and /kitchen URLs', () => {
+    const createdLinks = new Map<string, { setAttribute: Mock }>();
+    mockDocument.querySelector.mockImplementation((selector: string) => {
+      const match = /^link#dm-discovery-(.+)$/.exec(selector);
+      return match ? (createdLinks.get(match[1]) ?? null) : null;
+    });
+    mockDocument.createElement.mockImplementation(() => {
+      const attrs = new Map<string, string>();
+      const mockEl = {
+        setAttribute: vi.fn((k: string, v: string) => {
+          attrs.set(k, v);
+          if (k === 'id' && v.startsWith('dm-discovery-')) {
+            createdLinks.set(v.slice('dm-discovery-'.length), mockEl);
+          }
+        }),
+      };
+      return mockEl;
+    });
+
+    service.updateDiscoveryLinks('https://delishamarie.com/about');
+
+    expect(mockDocument.createElement).toHaveBeenCalledTimes(3);
+    expect(createdLinks.get('sitemap')?.setAttribute).toHaveBeenCalledWith(
+      'href',
+      'https://delishamarie.com/sitemap.xml',
+    );
+    expect(createdLinks.get('llms')?.setAttribute).toHaveBeenCalledWith(
+      'href',
+      'https://delishamarie.com/llms.txt',
+    );
+    expect(createdLinks.get('llms-full')?.setAttribute).toHaveBeenCalledWith(
+      'href',
+      'https://delishamarie.com/llms-full.txt',
+    );
+
+    mockDocument.createElement.mockClear();
+    service.updateDiscoveryLinks('/kitchen/recipe/cake');
+
+    expect(mockDocument.createElement).not.toHaveBeenCalled();
+    expect(createdLinks.get('sitemap')?.setAttribute).toHaveBeenCalledWith(
+      'href',
+      'https://test.com/kitchen/sitemap.xml',
+    );
+    expect(createdLinks.get('llms')?.setAttribute).toHaveBeenCalledWith(
+      'href',
+      'https://test.com/kitchen/llms.txt',
+    );
+    expect(createdLinks.get('llms-full')?.setAttribute).toHaveBeenCalledWith(
+      'href',
+      'https://test.com/kitchen/llms-full.txt',
+    );
+  });
+
+  it('should handle empty path and opaque or missing document.location.origin gracefully', () => {
+    const createdLinks = new Map<string, { setAttribute: Mock }>();
+    mockDocument.querySelector.mockReturnValue(null);
+    mockDocument.createElement.mockImplementation(() => ({ setAttribute: vi.fn() }));
+    (mockDocument as { location?: { origin?: string } }).location = { origin: 'null' };
+
+    service.updateDiscoveryLinks('');
+    const firstCreateCallResult = mockDocument.createElement.mock.results[0].value as {
+      setAttribute: Mock;
+    };
+    expect(firstCreateCallResult.setAttribute).toHaveBeenCalledWith('href', '/sitemap.xml');
+
+    delete (mockDocument as { location?: unknown }).location;
+    service.updateDiscoveryLinks('/kitchen');
+    const fourthCreateCallResult = mockDocument.createElement.mock.results[3].value as {
+      setAttribute: Mock;
+    };
+    expect(fourthCreateCallResult.setAttribute).toHaveBeenCalledWith(
+      'href',
+      '/kitchen/sitemap.xml',
+    );
+    expect(createdLinks.size).toBe(0);
+  });
 });

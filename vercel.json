@@ -21,19 +21,19 @@
     },
     {
       "source": "/llms.txt",
-      "destination": "/api/llms"
+      "destination": "/api/llms?path=/llms.txt"
     },
     {
       "source": "/llms-full.txt",
-      "destination": "/api/llms?full=true"
+      "destination": "/api/llms?full=true&path=/llms-full.txt"
     },
     {
-      "source": "/kitchen/llms.txt",
-      "destination": "/api/llms?path=/kitchen/llms.txt"
+      "source": "/:prefix+/llms.txt",
+      "destination": "/api/llms?path=/:prefix+/llms.txt"
     },
     {
-      "source": "/kitchen/llms-full.txt",
-      "destination": "/api/llms?full=true&path=/kitchen/llms-full.txt"
+      "source": "/:prefix+/llms-full.txt",
+      "destination": "/api/llms?full=true&path=/:prefix+/llms-full.txt"
     },
     {
       "source": "/api/recipes/(.*)",

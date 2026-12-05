@@ -6,6 +6,7 @@ import type { BuildResult, OutputFile, PluginBuild } from 'esbuild';
 import defaultRobotsPluginExport, {
   buildRobotsTxtString,
   createRobotsTxtPlugin,
+  isDisallowAllConfig,
   loadEnvFiles,
   parseRobotsConfig,
   resolveOutputPath,
@@ -45,7 +46,7 @@ describe('robots-txt.plugin', () => {
   });
 
   describe('buildRobotsTxtString', () => {
-    it('should format single rule with disallow, allow, and crawlDelay', () => {
+    it('should format single rule with disallow, allow, and crawlDelay and emit discovery block under User-agent: *', () => {
       const robots = buildRobotsTxtString({
         rules: [
           {
@@ -61,6 +62,9 @@ describe('robots-txt.plugin', () => {
       expect(robots).toContain('Allow: /public\n');
       expect(robots).toContain('Disallow: /admin\n');
       expect(robots).toContain('Crawl-delay: 5\n');
+      expect(robots).toContain('\nUser-agent: *\nAllow: /llms.txt\n');
+      expect(robots).toContain('Sitemap: http://localhost:4200/sitemap.xml\n');
+      expect(robots).toContain('Sitemap: http://localhost:4200/kitchen/sitemap.xml\n');
     });
 
     it('should format contentSignal metadata', () => {
@@ -83,7 +87,7 @@ describe('robots-txt.plugin', () => {
       );
     });
 
-    it('should append allowLlm rule and sitemap array', () => {
+    it('should append allowLlm rule and sitemap array when single string prefix is passed', () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'delishamarie.com';
       const robots = buildRobotsTxtString(
@@ -96,8 +100,81 @@ describe('robots-txt.plugin', () => {
       );
 
       expect(robots).toContain('Allow: /kitchen/llms.txt\n');
+      expect(robots).toContain('Allow: /kitchen/llms-full.txt\n');
       expect(robots).toContain('Sitemap: https://delishamarie.com/kitchen/sitemap.xml\n');
       expect(robots).toContain('Sitemap: https://delishamarie.com/kitchen/sitemap-recipes.xml\n');
+    });
+
+    it('should auto-expand rules with prefix:true, discovery allows, and sitemaps across all registered sections', () => {
+      process.env['VERCEL_ENV'] = 'production';
+      process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'https://delishamarie.com/kitchen/';
+
+      const robots = buildRobotsTxtString({
+        rules: [
+          { userAgent: ['GPTBot', 'ClaudeBot'], disallow: ['/'] },
+          {
+            userAgent: '*',
+            disallow: ['/*q=*', 'tag'],
+            allow: ['/', '/tag/*'],
+            prefix: true,
+          },
+        ],
+        allowLlm: true,
+        sitemap: 'sitemap.xml',
+      });
+
+      expect(robots).toContain('Disallow: /*q=*\n');
+      expect(robots).toContain('Disallow: /tag\n');
+      expect(robots).toContain('Disallow: /kitchen/*q=*\n');
+      expect(robots).toContain('Disallow: /kitchen/tag\n');
+      expect(robots).toContain('Allow: /\n');
+      expect(robots).toContain('Allow: /tag/*\n');
+      expect(robots).toContain('Allow: /kitchen/\n');
+      expect(robots).toContain('Allow: /kitchen/tag/*\n');
+      expect(robots).toContain('Allow: /llms.txt\n');
+      expect(robots).toContain('Allow: /llms-full.txt\n');
+      expect(robots).toContain('Allow: /kitchen/llms.txt\n');
+      expect(robots).toContain('Allow: /kitchen/llms-full.txt\n');
+      expect(robots).toContain('Sitemap: https://delishamarie.com/sitemap.xml\n');
+      expect(robots).toContain('Sitemap: https://delishamarie.com/kitchen/sitemap.xml\n');
+    });
+
+    it('should preserve strict disallow-all configs without emitting Allow or Sitemap lines', () => {
+      const fallback = parseRobotsConfig();
+      expect(isDisallowAllConfig(fallback)).toBe(true);
+
+      const robots = buildRobotsTxtString(fallback);
+      expect(robots).toBe(
+        '# https://www.robotstxt.org/robotstxt.html\n\nUser-agent: *\nDisallow: /\n',
+      );
+    });
+
+    it('should respect allowLlm: false, explicit prefix arrays, and absolute or pre-prefixed sitemaps', () => {
+      process.env['VERCEL_ENV'] = 'production';
+      process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'delishamarie.com';
+
+      const robots = buildRobotsTxtString(
+        {
+          rules: [{ userAgent: ['Googlebot', '*'], allow: ['/'] }],
+          allowLlm: false,
+          sitemap: ['https://cdn.example.com/external-sitemap.xml', '/kitchen/sitemap-recipes.xml'],
+        },
+        ['', '/kitchen'],
+      );
+
+      expect(robots).not.toContain('llms.txt');
+      expect(robots).toContain('Sitemap: https://cdn.example.com/external-sitemap.xml\n');
+      expect(robots).toContain('Sitemap: https://delishamarie.com/kitchen/sitemap-recipes.xml\n');
+      expect(robots).not.toContain('/kitchen/kitchen/');
+    });
+
+    it('should handle empty rules array and explicit empty sitemap array', () => {
+      const robots = buildRobotsTxtString({
+        rules: [],
+        sitemap: [],
+      });
+      expect(robots).toContain('\nUser-agent: *\nAllow: /llms.txt\n');
+      expect(robots).not.toContain('Sitemap:');
     });
   });
 

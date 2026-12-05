@@ -130,4 +130,21 @@ describe('SeoService', () => {
     expect(mockDocument.createElement).not.toHaveBeenCalled();
     expect(mockLink.setAttribute).toHaveBeenCalledWith('href', 'https://test.com/new-canonical');
   });
+
+  it('should update discovery links for root and /kitchen routes', () => {
+    const mockLink = { setAttribute: vi.fn() };
+    mockDocument.querySelector.mockReturnValue(mockLink);
+
+    service.updateDiscoveryLinks('https://test.com/kitchen');
+
+    expect(mockLink.setAttribute).toHaveBeenCalledWith(
+      'href',
+      'https://test.com/kitchen/sitemap.xml',
+    );
+    expect(mockLink.setAttribute).toHaveBeenCalledWith('href', 'https://test.com/kitchen/llms.txt');
+    expect(mockLink.setAttribute).toHaveBeenCalledWith(
+      'href',
+      'https://test.com/kitchen/llms-full.txt',
+    );
+  });
 });
