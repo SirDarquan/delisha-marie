@@ -17,6 +17,7 @@ import { Footer } from './components/footer/footer';
 import { Header } from './components/header/header';
 import { isComingSoonSnapshot } from './components/header/site-sections';
 import { Newsletter } from './components/newsletter/newsletter';
+import { SeoService } from './services/seo.service';
 
 export interface InitialShellState {
   isPrintPage: boolean;
@@ -72,6 +73,7 @@ export class App {
   private readonly router = inject(Router);
   private readonly transferState = inject(TransferState);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly seoService = inject(SeoService);
 
   readonly isPrintPage = signal(false);
   readonly hideChrome = signal(false);
@@ -93,11 +95,11 @@ export class App {
 
     this.router.events
       .pipe(
-        filter((event) => event instanceof NavigationEnd),
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => {
-        this.updateRouteState(this.router.url);
+      .subscribe((event) => {
+        this.updateRouteState(event.urlAfterRedirects);
       });
   }
 
@@ -119,6 +121,7 @@ export class App {
     this.hideChrome.set(nextHideChrome);
     this.isKitchenRoute.set(nextIsKitchenRoute);
     this.isComingSoon.set(comingSoon);
+    this.seoService.updateDiscoveryLinks(url);
 
     if (isPlatformServer(this.platformId)) {
       this.transferState.set(INITIAL_SHELL_STATE_KEY, {

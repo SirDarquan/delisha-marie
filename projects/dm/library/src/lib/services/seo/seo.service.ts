@@ -1,7 +1,7 @@
-import { DOCUMENT } from '@angular/common';
-import { inject, Service } from '@angular/core';
+import { DOCUMENT, inject, Service } from '@angular/core';
 import { Meta } from '@angular/platform-browser';
 import { SeoContent } from '../../types/seo';
+import { getSectionDiscoveryLinks, resolveSiteSection } from '../../utils/site-sections';
 
 @Service()
 export class SeoService {
@@ -11,8 +11,9 @@ export class SeoService {
   public setSEO(config: SeoContent): void {
     const formattedTitle = config.title || config.siteName;
 
-    // 1. Canonical URL
+    // 1. Canonical URL & Section Discovery Links
     this.updateCanonicalUrl(config.url);
+    this.updateDiscoveryLinks(config.url);
 
     // 2. Clear then Set Meta Tags
     this.removeAllMetaTags();
@@ -66,6 +67,66 @@ export class SeoService {
       this.document.head.appendChild(link);
     }
     link.setAttribute('href', url);
+  }
+
+  public updateDiscoveryLinks(urlOrPath: string): void {
+    let origin: string;
+    let pathname: string;
+    if (urlOrPath.startsWith('http://') || urlOrPath.startsWith('https://')) {
+      const parsed = new URL(urlOrPath);
+      origin = parsed.origin;
+      pathname = parsed.pathname;
+    } else {
+      pathname = urlOrPath || '/';
+      const rawOrigin = this.document.location?.origin;
+      origin = rawOrigin && rawOrigin !== 'null' ? rawOrigin : '';
+    }
+
+    const section = resolveSiteSection(pathname);
+    const links = getSectionDiscoveryLinks(section, origin);
+
+    this.upsertDiscoveryLink(
+      'sitemap',
+      'sitemap',
+      'application/xml',
+      `${section.name} Sitemap`,
+      links.sitemap,
+    );
+    this.upsertDiscoveryLink(
+      'llms',
+      'alternate',
+      'text/markdown',
+      `${section.name} LLMs Context`,
+      links.llms,
+    );
+    this.upsertDiscoveryLink(
+      'llms-full',
+      'alternate',
+      'text/markdown',
+      `${section.name} LLMs Full Context`,
+      links.llmsFull,
+    );
+  }
+
+  private upsertDiscoveryLink(
+    key: string,
+    rel: string,
+    type: string,
+    title: string,
+    href: string,
+  ): void {
+    let link: HTMLLinkElement | null = this.document.querySelector(
+      `link[data-dm-discovery="${key}"]`,
+    );
+    if (!link) {
+      link = this.document.createElement('link');
+      link.setAttribute('data-dm-discovery', key);
+      this.document.head.appendChild(link);
+    }
+    link.setAttribute('rel', rel);
+    link.setAttribute('type', type);
+    link.setAttribute('title', title);
+    link.setAttribute('href', href);
   }
 
   private removeAllMetaTags(): void {
