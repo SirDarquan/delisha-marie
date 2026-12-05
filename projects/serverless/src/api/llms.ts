@@ -1,6 +1,42 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getAppBaseUrl, getAppEnvironment } from '../../../dm/library/src/lib/utils/environment';
+import {
+  KITCHEN_SECTION,
+  ROOT_SECTION,
+  type SiteSectionDefinition,
+  stripSectionSuffix,
+} from '../../../dm/library/src/lib/utils/site-sections';
+import { trimTrailingSlashes } from '../../../dm/library/src/lib/utils/url-utils';
+import {
+  extractRequestPath,
+  filterPagesForSection,
+  resolveCanonicalOrigin,
+  resolveSectionFromPath,
+  resolveSectionPageUrl,
+  setDiscoveryCacheHeaders,
+  stripPagePrefix,
+} from './discovery-utils';
 import { getSupabaseClient } from './supabase';
+
+export { stripPagePrefix } from './discovery-utils';
+
+const HOME_STANDARD_SLUGS: ReadonlySet<string> = new Set([
+  'about',
+  'contact',
+  'home',
+  'thank-you',
+  '404',
+  'not-found',
+]);
+
+const KITCHEN_STANDARD_SLUGS: ReadonlySet<string> = new Set([
+  'faq',
+  'privacy-policy',
+  'home',
+  'recipe-index',
+  'thank-you',
+  '404',
+  'not-found',
+]);
 
 export interface LlmsRecipe {
   title: string;
@@ -38,11 +74,7 @@ export interface LlmsCategoryCounts {
 }
 
 export function normalizeRootUrl(baseUrl: string): string {
-  return baseUrl.replace(/\/kitchen\/?$/, '').replace(/\/$/, '');
-}
-
-export function stripPagePrefix(slug: string): string {
-  return slug.replace(/^(home|kitchen):/, '');
+  return stripSectionSuffix(baseUrl);
 }
 
 export function resolvePageUrl(slug: string, rootUrl: string): string {
@@ -255,51 +287,60 @@ export function formatFullRecipe(recipe: LlmsRecipe, baseUrl: string): string {
   return lines.join('\n');
 }
 
-export function generateLlmsTxt(
-  baseUrl: string,
+function inferSectionFromBaseUrl(baseUrl: string): SiteSectionDefinition {
+  return trimTrailingSlashes(baseUrl).endsWith(KITCHEN_SECTION.pathPrefix)
+    ? KITCHEN_SECTION
+    : ROOT_SECTION;
+}
+
+function generateHomeLlmsTxt(rootUrl: string, pages: LlmsPage[]): string {
+  const extraPages = pages
+    .filter((page) => !HOME_STANDARD_SLUGS.has(stripPagePrefix(page.slug)))
+    .map(
+      (page) =>
+        `- [${page.title}](${resolveSectionPageUrl(page.slug, 'home', rootUrl)}): ${htmlToMarkdown(page.description) || 'Page on Delisha Marie.'}`,
+    );
+
+  const sections: string[] = [
+    '# Delisha Marie\n',
+    '> Discover authentic flavors, culinary artistry, and refined living with Delisha Marie.\n',
+    'Delisha Marie shares her culinary philosophy, brand story, and ways to connect.\n',
+    '## Main Pages',
+    `- [Home](${rootUrl}/): Welcome hub for Delisha Marie.`,
+    `- [About Delisha Marie](${rootUrl}/about): Culinary background, philosophy, and story of Delisha Marie.`,
+    `- [Contact](${rootUrl}/contact): Inquiries, feedback, and collaboration form.`,
+    ...extraPages,
+    '\n## Full Context',
+    `- [Full LLM Context](${rootUrl}/llms-full.txt): Complete Home pages and brand context for LLM ingestion.`,
+  ];
+
+  return sections.join('\n');
+}
+
+function generateKitchenLlmsTxt(
+  rootUrl: string,
   recipes: LlmsRecipe[],
   pages: LlmsPage[],
   categoryCounts?: LlmsCategoryCounts,
 ): string {
-  const rootUrl = normalizeRootUrl(baseUrl);
+  const extraPages = pages
+    .filter((page) => !KITCHEN_STANDARD_SLUGS.has(stripPagePrefix(page.slug)))
+    .map(
+      (page) =>
+        `- [${page.title}](${resolveSectionPageUrl(page.slug, 'kitchen', rootUrl)}): ${htmlToMarkdown(page.description) || "Page on Delisha Marie's Kitchen."}`,
+    );
 
   const sections: string[] = [
-    '# Delisha Marie\n',
+    "# Delisha Marie's Kitchen\n",
     '> A premier modern cooking and baking blog offering tested recipes, culinary inspiration, and step-by-step guides by Delisha Marie.\n',
-    'Delisha Marie features foolproof everyday meals, celebration menus, and artisan baking. All recipes feature tested ingredient quantities, detailed preparation steps, and dietary classifications.\n',
+    "Delisha Marie's Kitchen features foolproof everyday meals, celebration menus, and artisan baking. All recipes feature tested ingredient quantities, detailed preparation steps, and dietary classifications.\n",
     '## Main Pages',
-    `- [Home](${rootUrl}/): Welcome hub for Delisha Marie.`,
-    `- [Kitchen](${rootUrl}/kitchen): Culinary hub featuring latest recipes, top rated creations, and seasonal favorites.`,
+    `- [Kitchen Home](${rootUrl}/kitchen): Culinary hub featuring latest recipes, top rated creations, and seasonal favorites.`,
     `- [Recipe Directory](${rootUrl}/kitchen/recipe-index): Comprehensive index of all recipes categorized by cuisine, cooking method, holiday, and special diet.`,
-    `- [About Delisha Marie](${rootUrl}/about): Culinary background, philosophy, and story of Delisha Marie.`,
-    `- [Contact](${rootUrl}/contact): Inquiries, feedback, and collaboration form.`,
     `- [FAQ](${rootUrl}/kitchen/faq): Frequently asked questions on baking conversions, ingredient substitutions, and kitchen equipment.`,
     `- [Privacy Policy](${rootUrl}/kitchen/privacy-policy): Privacy and data handling policies.`,
+    ...extraPages,
   ];
-
-  const standardSlugs = new Set([
-    'about',
-    'contact',
-    'faq',
-    'privacy-policy',
-    'home',
-    'recipe-index',
-    'thank-you',
-    '404',
-    'not-found',
-  ]);
-
-  if (pages.length > 0) {
-    const extraPages = pages
-      .filter((page) => !standardSlugs.has(stripPagePrefix(page.slug)))
-      .map(
-        (page) =>
-          `- [${page.title}](${resolvePageUrl(page.slug, rootUrl)}): ${htmlToMarkdown(page.description) || 'Page on Delisha Marie.'}`,
-      );
-    if (extraPages.length > 0) {
-      sections.push(...extraPages);
-    }
-  }
 
   if (recipes.length > 0) {
     const categoryLinks: string[] = [
@@ -338,31 +379,51 @@ export function generateLlmsTxt(
 
   sections.push(
     '\n## Full Context',
-    `- [Full LLM Context](${rootUrl}/llms-full.txt): Complete recipes with ingredients, measurements, instructions, and full page texts for LLM ingestion.`,
+    `- [Full LLM Context](${rootUrl}/kitchen/llms-full.txt): Complete recipes with ingredients, measurements, instructions, and full page texts for LLM ingestion.`,
   );
 
   return sections.join('\n');
 }
 
-export function generateLlmsFullTxt(
+export function generateLlmsTxt(
   baseUrl: string,
   recipes: LlmsRecipe[],
   pages: LlmsPage[],
+  categoryCounts?: LlmsCategoryCounts,
+  section?: SiteSectionDefinition,
 ): string {
+  const effectiveSection = section ?? inferSectionFromBaseUrl(baseUrl);
   const rootUrl = normalizeRootUrl(baseUrl);
-  const sections: string[] = [
-    '# Delisha Marie - Full Context\n',
-    '> Comprehensive repository of all published recipes, ingredient measurements, step-by-step instructions, and site pages for Delisha Marie.\n',
-  ];
+  const sectionPages = filterPagesForSection(pages, effectiveSection.id);
 
-  if (recipes.length > 0) {
+  if (effectiveSection.id === 'home') {
+    return generateHomeLlmsTxt(rootUrl, sectionPages);
+  }
+  return generateKitchenLlmsTxt(rootUrl, recipes, sectionPages, categoryCounts);
+}
+
+function appendExtraPagesMarkdown(
+  sections: string[],
+  pages: LlmsPage[],
+  handledSlugs: ReadonlySet<string>,
+  sectionId: 'home' | 'kitchen',
+  rootUrl: string,
+): void {
+  const otherPages = pages.filter((page) => !handledSlugs.has(stripPagePrefix(page.slug)));
+  for (const page of otherPages) {
+    const pageDesc = htmlToMarkdown(page.description);
+    const pageBody = htmlToMarkdown(page.content);
     sections.push(
-      '---\n',
-      '## Recipes\n',
-      recipes.map((r) => formatFullRecipe(r, rootUrl)).join('\n\n---\n\n'),
+      `### ${page.title}`,
+      `- **URL**: ${resolveSectionPageUrl(page.slug, sectionId, rootUrl)}`,
+      ...(pageDesc ? [`- **Description**: ${pageDesc}`] : []),
+      ...(pageBody ? [`\n${pageBody}`] : []),
+      '',
     );
   }
+}
 
+function generateHomeLlmsFullTxt(rootUrl: string, pages: LlmsPage[]): string {
   const aboutPage =
     pages.find((p) => p.slug === 'home:about') ?? pages.find((p) => p.slug === 'about');
   const aboutContent =
@@ -374,6 +435,44 @@ export function generateLlmsFullTxt(
   const contactContent =
     htmlToMarkdown(contactPage?.content) ||
     'Get in touch with Delisha Marie for inquiries, partnerships, and recipe questions.';
+
+  const sections: string[] = [
+    '# Delisha Marie - Full Context\n',
+    '> Comprehensive overview of Delisha Marie, including brand story, contact information, and site pages.\n',
+    '---\n',
+    '## Information Pages\n',
+    '### About Delisha Marie',
+    `- **URL**: ${rootUrl}/about`,
+    aboutContent,
+    '',
+    '### Contact',
+    `- **URL**: ${rootUrl}/contact`,
+    contactContent,
+    '',
+  ];
+
+  appendExtraPagesMarkdown(sections, pages, HOME_STANDARD_SLUGS, 'home', rootUrl);
+
+  return sections.join('\n');
+}
+
+function generateKitchenLlmsFullTxt(
+  rootUrl: string,
+  recipes: LlmsRecipe[],
+  pages: LlmsPage[],
+): string {
+  const sections: string[] = [
+    "# Delisha Marie's Kitchen - Full Context\n",
+    "> Comprehensive repository of all published recipes, ingredient measurements, step-by-step instructions, and Kitchen pages for Delisha Marie's Kitchen.\n",
+  ];
+
+  if (recipes.length > 0) {
+    sections.push(
+      '---\n',
+      '## Recipes\n',
+      recipes.map((r) => formatFullRecipe(r, rootUrl)).join('\n\n---\n\n'),
+    );
+  }
 
   const faqPage =
     pages.find((p) => p.slug === 'kitchen:faq') ?? pages.find((p) => p.slug === 'faq');
@@ -388,14 +487,6 @@ export function generateLlmsFullTxt(
   sections.push(
     '---\n',
     '## Information Pages\n',
-    '### About Delisha Marie',
-    `- **URL**: ${rootUrl}/about`,
-    aboutContent,
-    '',
-    '### Contact',
-    `- **URL**: ${rootUrl}/contact`,
-    contactContent,
-    '',
     '### FAQ & Kitchen Tips',
     `- **URL**: ${rootUrl}/kitchen/faq`,
     faqContent,
@@ -414,97 +505,120 @@ export function generateLlmsFullTxt(
     );
   }
 
-  const handledSlugs = new Set([
-    'about',
-    'contact',
-    'faq',
-    'privacy-policy',
-    'thank-you',
-    '404',
-    'not-found',
-  ]);
-  const otherPages = pages.filter((page) => !handledSlugs.has(stripPagePrefix(page.slug)));
-  for (const page of otherPages) {
-    const pageDesc = htmlToMarkdown(page.description);
-    const pageBody = htmlToMarkdown(page.content);
-    sections.push(
-      `### ${page.title}`,
-      `- **URL**: ${resolvePageUrl(page.slug, rootUrl)}`,
-      ...(pageDesc ? [`- **Description**: ${pageDesc}`] : []),
-      ...(pageBody ? [`\n${pageBody}`] : []),
-      '',
-    );
-  }
+  appendExtraPagesMarkdown(sections, pages, KITCHEN_STANDARD_SLUGS, 'kitchen', rootUrl);
 
   return sections.join('\n');
 }
 
+export function generateLlmsFullTxt(
+  baseUrl: string,
+  recipes: LlmsRecipe[],
+  pages: LlmsPage[],
+  section?: SiteSectionDefinition,
+): string {
+  const effectiveSection = section ?? inferSectionFromBaseUrl(baseUrl);
+  const rootUrl = normalizeRootUrl(baseUrl);
+  const sectionPages = filterPagesForSection(pages, effectiveSection.id);
+
+  if (effectiveSection.id === 'home') {
+    return generateHomeLlmsFullTxt(rootUrl, sectionPages);
+  }
+  return generateKitchenLlmsFullTxt(rootUrl, recipes, sectionPages);
+}
+
+const LLMS_FILE_PATTERN = /\/llms(?:-full)?\.txt$/;
+
+async function fetchKitchenLlmsData(
+  supabase: Awaited<ReturnType<typeof getSupabaseClient>>,
+): Promise<{
+  recipes: LlmsRecipe[];
+  pages: LlmsPage[];
+  categoryCounts: LlmsCategoryCounts;
+}> {
+  const now = new Date().toISOString();
+  const [recipesResult, pagesResult, holidaysCountResult, dietsCountResult, theBestCountResult] =
+    await Promise.all([
+      supabase
+        .from('recipes')
+        .select(
+          'id, title, slug, description, content, prep_time, cook_time, total_time, yield, cuisine, course, method, ingredients, instructions, notes, updated_at, created_at',
+        )
+        .eq('status', 'published')
+        .lte('created_at', now)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('pages')
+        .select('title, slug, description, content, updated_at')
+        .order('title', { ascending: true }),
+      supabase
+        .from('recipe_holidays')
+        .select('recipes!inner(status, created_at)', { count: 'exact', head: true })
+        .eq('recipes.status', 'published')
+        .lte('recipes.created_at', now),
+      supabase
+        .from('recipe_special_diets')
+        .select('recipes!inner(status, created_at)', { count: 'exact', head: true })
+        .eq('recipes.status', 'published')
+        .lte('recipes.created_at', now),
+      supabase
+        .from('recipes')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'published')
+        .eq('the_best', true)
+        .lte('created_at', now),
+    ]);
+
+  return {
+    recipes: (recipesResult.data || []) as LlmsRecipe[],
+    pages: (pagesResult.data || []) as LlmsPage[],
+    categoryCounts: {
+      hasHolidays: (holidaysCountResult.count ?? 0) > 0,
+      hasSpecialDiets: (dietsCountResult.count ?? 0) > 0,
+      hasTheBest: (theBestCountResult.count ?? 0) > 0,
+    },
+  };
+}
+
 export default async function llmsHandler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  const url = new URL(req.url || '/', `http://${req.headers?.host || 'localhost'}`);
-  const rawPath = (req.query?.['path'] as string | undefined) || url.pathname;
+  const rawPath = extractRequestPath(req);
+  const resolved = resolveSectionFromPath(rawPath, LLMS_FILE_PATTERN, {
+    defaultRootPath: '/api/llms',
+  });
+
+  if (!resolved) {
+    res.status(404).send('Not Found');
+    return;
+  }
+
   const isFull =
     req.query?.['full'] === 'true' || req.query?.['full'] === '1' || rawPath.includes('llms-full');
 
   res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
-  const isDev = getAppEnvironment() === 'local';
-  res.setHeader(
-    'Cache-Control',
-    isDev
-      ? 'no-cache, no-store, must-revalidate'
-      : 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
-  );
+  setDiscoveryCacheHeaders(res);
 
   try {
-    const rootUrl = normalizeRootUrl(getAppBaseUrl());
+    const rootUrl = resolveCanonicalOrigin();
     const supabase = await getSupabaseClient();
+    const { section } = resolved;
 
-    const [recipesResult, pagesResult, holidaysCountResult, dietsCountResult, theBestCountResult] =
-      await Promise.all([
-        supabase
-          .from('recipes')
-          .select(
-            'id, title, slug, description, content, prep_time, cook_time, total_time, yield, cuisine, course, method, ingredients, instructions, notes, updated_at, created_at',
-          )
-          .eq('status', 'published')
-          .lte('created_at', new Date().toISOString())
-          .order('created_at', { ascending: false }),
-        supabase
-          .from('pages')
-          .select('title, slug, description, content, updated_at')
-          .order('title', { ascending: true }),
-        supabase
-          .from('recipe_holidays')
-          .select('recipes!inner(status, created_at)', { count: 'exact', head: true })
-          .eq('recipes.status', 'published')
-          .lte('recipes.created_at', new Date().toISOString()),
-        supabase
-          .from('recipe_special_diets')
-          .select('recipes!inner(status, created_at)', { count: 'exact', head: true })
-          .eq('recipes.status', 'published')
-          .lte('recipes.created_at', new Date().toISOString()),
-        supabase
-          .from('recipes')
-          .select('id', { count: 'exact', head: true })
-          .eq('status', 'published')
-          .eq('the_best', true)
-          .lte('created_at', new Date().toISOString()),
-      ]);
+    if (!section.hasRecipes) {
+      const pagesResult = await supabase
+        .from('pages')
+        .select('title, slug, description, content, updated_at')
+        .order('title', { ascending: true });
 
-    const recipes = (recipesResult.data || []) as LlmsRecipe[];
-    const pages = ((pagesResult.data || []) as LlmsPage[]).filter((p) => {
-      const clean = stripPagePrefix(p.slug);
-      return clean !== 'thank-you' && clean !== '404' && clean !== 'not-found';
-    });
+      const pages = (pagesResult.data || []) as LlmsPage[];
+      const markdown = isFull
+        ? generateLlmsFullTxt(rootUrl, [], pages, section)
+        : generateLlmsTxt(rootUrl, [], pages, undefined, section);
+      res.status(200).send(markdown);
+      return;
+    }
 
-    const categoryCounts: LlmsCategoryCounts = {
-      hasHolidays: (holidaysCountResult.count ?? 0) > 0,
-      hasSpecialDiets: (dietsCountResult.count ?? 0) > 0,
-      hasTheBest: (theBestCountResult.count ?? 0) > 0,
-    };
-
+    const { recipes, pages, categoryCounts } = await fetchKitchenLlmsData(supabase);
     const markdown = isFull
-      ? generateLlmsFullTxt(rootUrl, recipes, pages)
-      : generateLlmsTxt(rootUrl, recipes, pages, categoryCounts);
+      ? generateLlmsFullTxt(rootUrl, recipes, pages, section)
+      : generateLlmsTxt(rootUrl, recipes, pages, categoryCounts, section);
 
     res.status(200).send(markdown);
   } catch (err: unknown) {
