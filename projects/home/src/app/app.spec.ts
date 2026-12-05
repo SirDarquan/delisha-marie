@@ -58,11 +58,11 @@ describe('App', () => {
   });
 
   it('should render newsletter and container layout on /kitchen routes and update discovery links in-place', () => {
-    expect(document.querySelectorAll('link[data-dm-discovery="sitemap"]')).toHaveLength(1);
-    expect(
-      document.querySelector('link[data-dm-discovery="sitemap"]')?.getAttribute('href'),
-    ).toMatch(/\/sitemap\.xml$/);
-    expect(document.querySelector('link[data-dm-discovery="llms"]')?.getAttribute('href')).toMatch(
+    expect(document.querySelectorAll('link#dm-discovery-sitemap')).toHaveLength(1);
+    expect(document.querySelector('link#dm-discovery-sitemap')?.getAttribute('href')).toMatch(
+      /\/sitemap\.xml$/,
+    );
+    expect(document.querySelector('link#dm-discovery-llms')?.getAttribute('href')).toMatch(
       /\/llms\.txt$/,
     );
 
@@ -79,26 +79,26 @@ describe('App', () => {
     expect(compiled.querySelector('dm-newsletter')).toBeTruthy();
     expect(compiled.querySelector('main')?.className).toContain('container');
 
-    expect(document.querySelectorAll('link[data-dm-discovery="sitemap"]')).toHaveLength(1);
-    expect(
-      document.querySelector('link[data-dm-discovery="sitemap"]')?.getAttribute('href'),
-    ).toMatch(/\/kitchen\/sitemap\.xml$/);
-    expect(document.querySelector('link[data-dm-discovery="llms"]')?.getAttribute('href')).toMatch(
+    expect(document.querySelectorAll('link#dm-discovery-sitemap')).toHaveLength(1);
+    expect(document.querySelector('link#dm-discovery-sitemap')?.getAttribute('href')).toMatch(
+      /\/kitchen\/sitemap\.xml$/,
+    );
+    expect(document.querySelector('link#dm-discovery-llms')?.getAttribute('href')).toMatch(
       /\/kitchen\/llms\.txt$/,
     );
-    expect(
-      document.querySelector('link[data-dm-discovery="llms-full"]')?.getAttribute('href'),
-    ).toMatch(/\/kitchen\/llms-full\.txt$/);
+    expect(document.querySelector('link#dm-discovery-llms-full')?.getAttribute('href')).toMatch(
+      /\/kitchen\/llms-full\.txt$/,
+    );
 
     urlSpy.mockReturnValue('/');
     (router.events as Subject<Event>).next(new NavigationEnd(2, '/', '/'));
     fixture.detectChanges();
     expect(component.isKitchenRoute()).toBe(false);
     expect(compiled.querySelector('dm-newsletter')).toBeFalsy();
-    expect(document.querySelectorAll('link[data-dm-discovery="sitemap"]')).toHaveLength(1);
-    expect(
-      document.querySelector('link[data-dm-discovery="sitemap"]')?.getAttribute('href'),
-    ).not.toContain('/kitchen/');
+    expect(document.querySelectorAll('link#dm-discovery-sitemap')).toHaveLength(1);
+    expect(document.querySelector('link#dm-discovery-sitemap')?.getAttribute('href')).not.toContain(
+      '/kitchen/',
+    );
   });
 
   it('should hide header, newsletter, and footer on print pages and hideChrome routes', async () => {

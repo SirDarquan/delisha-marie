@@ -115,12 +115,11 @@ export class SeoService {
     title: string,
     href: string,
   ): void {
-    let link: HTMLLinkElement | null = this.document.querySelector(
-      `link[data-dm-discovery="${key}"]`,
-    );
+    const id = `dm-discovery-${key}`;
+    let link: HTMLLinkElement | null = this.document.querySelector(`link#${id}`);
     if (!link) {
       link = this.document.createElement('link');
-      link.setAttribute('data-dm-discovery', key);
+      link.setAttribute('id', id);
       this.document.head.appendChild(link);
     }
     link.setAttribute('rel', rel);

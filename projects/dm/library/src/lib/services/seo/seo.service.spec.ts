@@ -154,7 +154,7 @@ describe('SeoService', () => {
   it('should create and update discovery <link> elements in-place for root and /kitchen URLs', () => {
     const createdLinks = new Map<string, { setAttribute: Mock }>();
     mockDocument.querySelector.mockImplementation((selector: string) => {
-      const match = /link\[data-dm-discovery="([^"]+)"\]/.exec(selector);
+      const match = /^link#dm-discovery-(.+)$/.exec(selector);
       return match ? (createdLinks.get(match[1]) ?? null) : null;
     });
     mockDocument.createElement.mockImplementation(() => {
@@ -162,8 +162,8 @@ describe('SeoService', () => {
       const mockEl = {
         setAttribute: vi.fn((k: string, v: string) => {
           attrs.set(k, v);
-          if (k === 'data-dm-discovery') {
-            createdLinks.set(v, mockEl);
+          if (k === 'id' && v.startsWith('dm-discovery-')) {
+            createdLinks.set(v.slice('dm-discovery-'.length), mockEl);
           }
         }),
       };
