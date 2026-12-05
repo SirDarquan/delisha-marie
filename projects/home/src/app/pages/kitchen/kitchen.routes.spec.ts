@@ -67,13 +67,14 @@ describe('kitchen.routes', () => {
     expect(latestRoute?.title).toBe('Latest Recipes');
   });
 
-  it('should mark kitchen print and coming-soon routes with hideChrome: true', () => {
+  it('should mark kitchen print with hideChrome: true and coming-soon routes with isComingSoon: true', () => {
     const printRoute = kitchenRoutes.find((r) => r.path === 'recipe/:slug/print');
     expect(printRoute?.data?.['hideChrome']).toBe(true);
 
     expect(kitchenComingSoonRoutes).toHaveLength(2);
     for (const child of kitchenComingSoonRoutes) {
-      expect(child.data?.['hideChrome']).toBe(true);
+      expect(child.data?.['isComingSoon']).toBe(true);
+      expect(child.data?.['hideChrome']).toBeUndefined();
     }
   });
 

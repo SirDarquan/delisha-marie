@@ -2,6 +2,7 @@
 
 # Compiled output
 /dist
+/vercel-public
 /tmp
 /out-tsc
 /bazel-out

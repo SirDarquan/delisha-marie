@@ -235,4 +235,20 @@ describe('Header', () => {
     expect(compiled.querySelector('nav')?.textContent).toContain('Recipes');
     expect(compiled.querySelector('nav')?.textContent).not.toContain('Kitchen');
   });
+
+  it("should render Delisha Marie's Kitchen logo and only a Return to Home link in comingSoon mode", async () => {
+    await router.navigateByUrl('/kitchen');
+    fixture.componentRef.setInput('comingSoon', true);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const logoLinks = compiled.querySelectorAll('a.logo-container');
+    expect(logoLinks).toHaveLength(2);
+    expect(logoLinks[0].textContent).toContain("Marie's");
+    expect(logoLinks[1].textContent).toContain('Kitchen');
+
+    expect(compiled.querySelector('dml-header-nav')).toBeFalsy();
+    const returnLink = compiled.querySelector('a[href="/"]:not(.logo-container)');
+    expect(returnLink?.textContent).toContain('Return to Home');
+  });
 });

@@ -423,20 +423,18 @@ describe('coming-soon', () => {
       component = fixture.componentInstance;
     });
 
-    it('should create ComingSoon component and render header elements', () => {
+    it('should create ComingSoon component without a duplicate header or footer', () => {
       expect(component).toBeTruthy();
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement as HTMLElement;
-      const header = compiled.querySelector('header');
-      expect(header).toBeTruthy();
-      expect(compiled.textContent).toContain('Delisha');
-      expect(compiled.textContent).toContain('Marie');
-      expect(compiled.textContent).toContain('Return to Home');
+      expect(compiled.querySelector('header')).toBeFalsy();
+      expect(compiled.querySelector('footer')).toBeFalsy();
+      expect(compiled.textContent).toContain('The Kitchen is');
+      expect(compiled.textContent).toContain('Coming Soon');
 
-      const headerLinks = header?.querySelectorAll('a');
-      expect(headerLinks?.[0]?.getAttribute('href')).toBe('/kitchen');
-      expect(headerLinks?.[1]?.getAttribute('href')).toBe('/');
+      const homeLink = compiled.querySelector('a[href="/"]');
+      expect(homeLink).toBeTruthy();
     });
 
     it('should render padded countdown cards and accessible screen reader text when not released', () => {

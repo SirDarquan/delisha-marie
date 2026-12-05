@@ -1,3 +1,4 @@
+import { ActivatedRouteSnapshot } from '@angular/router';
 import { MenuLink } from '@dm/library';
 
 export interface SiteSectionConfig {
@@ -56,4 +57,26 @@ export function getSectionMenuLinks(active: SiteSectionConfig | null): MenuLink[
   );
   const activeSectionLinks = active ? [...active.sectionLinks] : [];
   return [...activeSectionLinks, ...otherSectionEntries, ...GLOBAL_MENU_LINKS];
+}
+
+export function isComingSoonSnapshot(rootRoute: ActivatedRouteSnapshot, url: string): boolean {
+  let route = rootRoute;
+  while (route.firstChild) {
+    route = route.firstChild;
+  }
+  if (route.data?.['isComingSoon'] === true) {
+    return true;
+  }
+  const hasMatchedChild = route !== rootRoute;
+  const isKitchen =
+    url === '/kitchen' || url.startsWith('/kitchen/') || url.startsWith('/kitchen?');
+  if (!hasMatchedChild && isKitchen) {
+    const queryPart = url.includes('?') ? url.split('?')[1] : '';
+    const fromUrl = new URLSearchParams(queryPart).get('allgood') === 'false';
+    const fromWindow =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('allgood') === 'false';
+    return fromUrl || fromWindow;
+  }
+  return false;
 }

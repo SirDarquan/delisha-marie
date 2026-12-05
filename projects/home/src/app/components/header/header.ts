@@ -7,15 +7,21 @@ import {
   ElementRef,
   inject,
   Injector,
+  input,
   PLATFORM_ID,
   signal,
   ViewEncapsulation,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { NavigationEnd, NavigationStart, Router } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router, RouterLink } from '@angular/router';
 import { HeaderLogo, HeaderNav, MenuLink } from '@dm/library';
-import { getSectionMenuLinks, matchSiteSection, SiteSectionConfig } from './site-sections';
+import {
+  getSectionMenuLinks,
+  isComingSoonSnapshot,
+  matchSiteSection,
+  SiteSectionConfig,
+} from './site-sections';
 
 interface PendingFlip {
   flipId: string;
@@ -24,7 +30,7 @@ interface PendingFlip {
 
 @Component({
   selector: 'dm-header',
-  imports: [MatToolbarModule, HeaderLogo, HeaderNav],
+  imports: [MatToolbarModule, RouterLink, HeaderLogo, HeaderNav],
   template: `
     <mat-toolbar
       class="header-toolbar w-full !bg-[var(--mat-sys-surface)]/80 backdrop-blur-md h-20 px-4 sm:px-8 md:px-16 lg:px-24 xl:px-32 flex justify-between items-center border-b border-[var(--mat-sys-outline-variant)] transition-all">
@@ -37,7 +43,16 @@ interface PendingFlip {
 
       <span class="spacer"></span>
 
-      <dml-header-nav [menuLinks]="menuLinks()" />
+      @if (isComingSoon()) {
+        <a
+          routerLink="/"
+          class="px-4 py-2 rounded-full border border-[var(--mat-sys-outline-variant)] text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] hover:border-[var(--mat-sys-primary)] hover:bg-[var(--mat-sys-primary)]/10 transition-all text-sm font-medium no-underline inline-flex items-center gap-1.5">
+          <span>&larr;</span>
+          <span>Return to Home</span>
+        </a>
+      } @else {
+        <dml-header-nav [menuLinks]="menuLinks()" />
+      }
     </mat-toolbar>
   `,
   styles: `
@@ -58,6 +73,17 @@ export class Header {
   private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly injector = inject(Injector);
+
+  readonly comingSoon = input(false);
+
+  private readonly _routeComingSoon = signal<boolean>(
+    isComingSoonSnapshot(
+      this.router.routerState.snapshot.root,
+      this.location.path() || this.router.url,
+    ),
+  );
+
+  readonly isComingSoon = computed(() => this.comingSoon() || this._routeComingSoon());
 
   readonly activeSection = signal<SiteSectionConfig | null>(
     matchSiteSection(this.location.path() || this.router.url),
@@ -129,6 +155,7 @@ export class Header {
   }
 
   private handleNavigationEnd(url: string): void {
+    this._routeComingSoon.set(isComingSoonSnapshot(this.router.routerState.snapshot.root, url));
     this.activeSection.set(matchSiteSection(url));
 
     if (!this.pendingFlip || !isPlatformBrowser(this.platformId)) {
