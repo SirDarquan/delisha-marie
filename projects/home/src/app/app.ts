@@ -36,7 +36,7 @@ export const INITIAL_SHELL_STATE_KEY = makeStateKey<InitialShellState>('dm-initi
       [class.bg-white]="isPrintPage()"
       [class.bg-[var(--mat-sys-surface)]]="!isPrintPage()">
       @if (!hideChrome()) {
-        <dm-header class="sticky top-0 w-full shrink-0 z-50" [suppressSection]="isComingSoon()" />
+        <dm-header class="sticky top-0 w-full shrink-0 z-50" [comingSoon]="isComingSoon()" />
       }
       <main
         [class]="
