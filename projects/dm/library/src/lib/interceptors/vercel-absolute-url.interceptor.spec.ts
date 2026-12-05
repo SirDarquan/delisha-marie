@@ -116,31 +116,19 @@ describe('vercelAbsoluteUrlInterceptor', () => {
     req.flush({});
   });
 
-  it('should handle /kitchen/api/ and /home/api/ endpoints correctly', () => {
-    httpClient.get('/kitchen/api/recipes').subscribe();
-    const req1 = httpMock.expectOne('http://localhost:4200/kitchen/api/recipes');
-    expect(req1.request.method).toBe('GET');
-    req1.flush({});
-
-    httpClient.get('/home/api/recipes').subscribe();
-    const req2 = httpMock.expectOne('http://localhost:4200/home/api/recipes');
-    expect(req2.request.method).toBe('GET');
-    req2.flush({});
-  });
-
-  it('should handle /config, /kitchen/config, and /home/config endpoints correctly', () => {
+  it('should handle /config endpoint and pass through legacy zone-prefixed URLs unmodified', () => {
     httpClient.get('/config').subscribe();
     const req1 = httpMock.expectOne('http://localhost:4200/config');
     expect(req1.request.method).toBe('GET');
     req1.flush({});
 
-    httpClient.get('/kitchen/config').subscribe();
-    const req2 = httpMock.expectOne('http://localhost:4200/kitchen/config');
+    httpClient.get('/kitchen/api/recipes').subscribe();
+    const req2 = httpMock.expectOne('/kitchen/api/recipes');
     expect(req2.request.method).toBe('GET');
     req2.flush({});
 
     httpClient.get('/home/config').subscribe();
-    const req3 = httpMock.expectOne('http://localhost:4200/home/config');
+    const req3 = httpMock.expectOne('/home/config');
     expect(req3.request.method).toBe('GET');
     req3.flush({});
   });

@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { VercelRequest } from '@vercel/node';
 
 const { mockFrom } = vi.hoisted(() => ({
   mockFrom: vi.fn(),
@@ -13,8 +12,9 @@ vi.mock('@supabase/supabase-js', () => ({
 
 import { createRequestMock } from './test-utils';
 import llmsHandler, {
-  getHomeUrl,
-  hasKitchenPrefix,
+  normalizeRootUrl,
+  stripPagePrefix,
+  resolvePageUrl,
   htmlToMarkdown,
   normalizeIngredients,
   normalizeInstructions,
@@ -70,14 +70,14 @@ describe('llms endpoint', () => {
   const mockPagesData = [
     {
       title: 'About Delisha Marie',
-      slug: 'about',
+      slug: 'home:about',
       description: '<p>Learn about our <strong>passion</strong> for cooking and baking.</p>',
       content:
         '<p>Delisha Marie was created out of a lifelong love for comforting food.</p><p>Visit our <a href="https://example.com/story">story</a>.</p>',
     },
     {
       title: 'FAQ',
-      slug: 'faq',
+      slug: 'kitchen:faq',
       description: 'Common questions and measurement conversion guides.',
       content:
         '<div class="prose"><p>Here are the most frequently asked baking questions.</p><ul><li>Always use room temperature eggs</li></ul></div>',
@@ -89,8 +89,20 @@ describe('llms endpoint', () => {
       content: 'Always weigh your flour for consistent results.',
     },
     {
+      title: 'Culinary Story',
+      slug: 'home:story',
+      description: 'Personal story.',
+      content: 'Home story content.',
+    },
+    {
+      title: 'Kitchen Tips',
+      slug: 'kitchen:tips',
+      description: null,
+      content: 'Kitchen tips content.',
+    },
+    {
       title: 'Privacy Policy',
-      slug: 'privacy-policy',
+      slug: 'kitchen:privacy-policy',
       description: 'Privacy guidelines',
       content: 'We respect your privacy.',
     },
@@ -161,7 +173,7 @@ describe('llms endpoint', () => {
   });
 
   describe('GET /llms.txt', () => {
-    it('should return concise llms.txt markdown with links and headers', async () => {
+    it('should return concise llms.txt markdown with unified root and /kitchen links', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'delishamarie.com';
       const res = await request().get('/llms.txt');
@@ -172,24 +184,33 @@ describe('llms endpoint', () => {
       expect(res.text).toContain('# Delisha Marie');
       expect(res.text).toContain('> A premier modern cooking and baking blog');
       expect(res.text).toContain('## Main Pages');
+      expect(res.text).toContain('- [Home](https://delishamarie.com/): Welcome hub');
+      expect(res.text).toContain('- [Kitchen](https://delishamarie.com/kitchen): Culinary hub');
       expect(res.text).toContain(
-        '- [Home](https://delishamarie.com/): Welcome hub featuring latest recipes',
+        '- [Recipe Directory](https://delishamarie.com/kitchen/recipe-index)',
       );
       expect(res.text).toContain('- [About Delisha Marie](https://delishamarie.com/about)');
-      expect(res.text).toContain('- [Baking Guide](https://delishamarie.com/baking-guide)');
+      expect(res.text).toContain('- [Contact](https://delishamarie.com/contact)');
+      expect(res.text).toContain('- [FAQ](https://delishamarie.com/kitchen/faq)');
+      expect(res.text).toContain(
+        '- [Privacy Policy](https://delishamarie.com/kitchen/privacy-policy)',
+      );
+      expect(res.text).toContain('- [Baking Guide](https://delishamarie.com/kitchen/baking-guide)');
+      expect(res.text).toContain('- [Culinary Story](https://delishamarie.com/story)');
+      expect(res.text).toContain('- [Kitchen Tips](https://delishamarie.com/kitchen/tips)');
       expect(res.text).toContain('## Published Recipes');
       expect(res.text).toContain(
-        '- [Classic Chocolate Cake](https://delishamarie.com/recipe/classic-chocolate-cake): Rich and moist chocolate layer cake with fudge frosting.',
+        '- [Classic Chocolate Cake](https://delishamarie.com/kitchen/recipe/classic-chocolate-cake): Rich and moist chocolate layer cake with fudge frosting.',
       );
       expect(res.text).toContain(
-        '- [Simple Pancake Stack](https://delishamarie.com/recipe/simple-pancakes): Delicious recipe by Delisha Marie.',
+        '- [Simple Pancake Stack](https://delishamarie.com/kitchen/recipe/simple-pancakes): Delicious recipe by Delisha Marie.',
       );
       expect(res.text).toContain('- [Full LLM Context](https://delishamarie.com/llms-full.txt)');
       expect(res.text).not.toContain('/search');
       expect(res.text).not.toContain('thank-you');
     });
 
-    it('should support /kitchen prefix in urls via path query param', async () => {
+    it('should not double-prefix /kitchen when requested via /kitchen/llms.txt alias', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'delishamarie.com';
       const res = await request().get('/api/llms?path=/kitchen/llms.txt');
@@ -198,38 +219,8 @@ describe('llms endpoint', () => {
       expect(res.text).toContain(
         '- [Classic Chocolate Cake](https://delishamarie.com/kitchen/recipe/classic-chocolate-cake)',
       );
-      expect(res.text).toContain(
-        '- [Full LLM Context](https://delishamarie.com/kitchen/llms-full.txt)',
-      );
-    });
-
-    it('should bend links with /kitchen when ROBOTS_TXT contains /kitchen even if requested at /llms.txt', async () => {
-      process.env['VERCEL_ENV'] = 'production';
-      process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'delishamarie.com';
-      process.env['ROBOTS_TXT'] = JSON.stringify({
-        sitemap: ['/kitchen/sitemap-pages.xml'],
-      });
-      const res = await request().get('/llms.txt');
-
-      expect(res.status).toBe(200);
-      expect(res.text).toContain(
-        '- [Classic Chocolate Cake](https://delishamarie.com/kitchen/recipe/classic-chocolate-cake)',
-      );
-      expect(res.text).toContain(
-        '- [Full LLM Context](https://delishamarie.com/kitchen/llms-full.txt)',
-      );
-    });
-
-    it('should bend links with /kitchen in llms-full.txt when requested with /kitchen prefix', async () => {
-      process.env['VERCEL_ENV'] = 'production';
-      process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'delishamarie.com';
-      const res = await request().get('/api/llms?full=true&path=/kitchen/llms-full.txt');
-
-      expect(res.status).toBe(200);
-      expect(res.text).toContain(
-        '- **URL**: https://delishamarie.com/kitchen/recipe/classic-chocolate-cake',
-      );
-      expect(res.text).toContain('- **URL**: https://delishamarie.com/kitchen/faq');
+      expect(res.text).toContain('- [Full LLM Context](https://delishamarie.com/llms-full.txt)');
+      expect(res.text).not.toContain('/kitchen/kitchen/');
     });
 
     it('should handle empty recipes and empty pages gracefully', async () => {
@@ -271,7 +262,7 @@ describe('llms endpoint', () => {
 
       expect(res.text).toContain('### Classic Chocolate Cake');
       expect(res.text).toContain(
-        '- **URL**: https://delishamarie.com/recipe/classic-chocolate-cake',
+        '- **URL**: https://delishamarie.com/kitchen/recipe/classic-chocolate-cake',
       );
       expect(res.text).toContain('- **Prep Time**: 20 mins');
       expect(res.text).toContain('- **Cook Time**: 35 mins');
@@ -303,10 +294,14 @@ describe('llms endpoint', () => {
       expect(res.text).toContain('### Contact');
       expect(res.text).toContain('- **URL**: https://delishamarie.com/contact');
       expect(res.text).toContain('### FAQ & Kitchen Tips');
+      expect(res.text).toContain('- **URL**: https://delishamarie.com/kitchen/faq');
       expect(res.text).toContain(
         'Here are the most frequently asked baking questions.\n\n- Always use room temperature eggs',
       );
+      expect(res.text).toContain('### Privacy Policy');
+      expect(res.text).toContain('- **URL**: https://delishamarie.com/kitchen/privacy-policy');
       expect(res.text).toContain('### Baking Guide');
+      expect(res.text).toContain('- **URL**: https://delishamarie.com/kitchen/baking-guide');
       expect(res.text).toContain('Always weigh your flour for consistent results.');
 
       // Check no raw html remains
@@ -465,9 +460,9 @@ describe('llms endpoint', () => {
       );
       expect(txt).toContain('# Delisha Marie');
       expect(txt).toContain('Classic Chocolate Cake');
-      expect(txt).toContain('- [Holiday Recipes](https://example.com/holidays)');
-      expect(txt).toContain('- [Special Diets](https://example.com/special-diets)');
-      expect(txt).toContain('- [The Best Recipes](https://example.com/the-best-recipes)');
+      expect(txt).toContain('- [Holiday Recipes](https://example.com/kitchen/holidays)');
+      expect(txt).toContain('- [Special Diets](https://example.com/kitchen/special-diets)');
+      expect(txt).toContain('- [The Best Recipes](https://example.com/kitchen/the-best-recipes)');
 
       // When counts are false/empty, those links must NOT appear
       const txtWithoutOptional = generateLlmsTxt(
@@ -476,8 +471,10 @@ describe('llms endpoint', () => {
         mockPagesData as never,
         { hasHolidays: false, hasSpecialDiets: false, hasTheBest: false },
       );
-      expect(txtWithoutOptional).toContain('- [All Recipes](https://example.com/recipes)');
-      expect(txtWithoutOptional).toContain('- [Cooking Methods](https://example.com/methods)');
+      expect(txtWithoutOptional).toContain('- [All Recipes](https://example.com/kitchen/recipes)');
+      expect(txtWithoutOptional).toContain(
+        '- [Cooking Methods](https://example.com/kitchen/methods)',
+      );
       expect(txtWithoutOptional).not.toContain('/holidays');
       expect(txtWithoutOptional).not.toContain('/special-diets');
       expect(txtWithoutOptional).not.toContain('/the-best-recipes');
@@ -523,23 +520,26 @@ describe('llms endpoint', () => {
       expect(htmlToMarkdown(['valid note', 12345, null, false])).toBe('valid note');
     });
 
-    it('getHomeUrl should use http://localhost:4200 locally and VERCEL_PROJECT_PRODUCTION_URL in production', () => {
-      delete process.env['VERCEL_ENV'];
-      delete process.env['VERCEL_PROJECT_PRODUCTION_URL'];
+    it('normalizeRootUrl, stripPagePrefix, and resolvePageUrl should normalize unified URLs', () => {
+      expect(normalizeRootUrl('https://delishamarie.com/kitchen')).toBe('https://delishamarie.com');
+      expect(normalizeRootUrl('https://delishamarie.com/kitchen/')).toBe(
+        'https://delishamarie.com',
+      );
+      expect(normalizeRootUrl('https://delishamarie.com/')).toBe('https://delishamarie.com');
 
-      const localReq = {
-        headers: {
-          host: 'localhost:4200',
-        },
-      } as unknown as VercelRequest;
+      expect(stripPagePrefix('home:about')).toBe('about');
+      expect(stripPagePrefix('kitchen:faq')).toBe('faq');
+      expect(stripPagePrefix('baking-guide')).toBe('baking-guide');
 
-      expect(getHomeUrl('/about', localReq)).toBe('http://localhost:4200/about');
-      expect(getHomeUrl('contact', localReq)).toBe('http://localhost:4200/contact');
-
-      process.env['VERCEL_ENV'] = 'production';
-      process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'delishamarie.com';
-      expect(getHomeUrl('/about', localReq)).toBe('https://delishamarie.com/about');
-      expect(getHomeUrl('/contact', localReq)).toBe('https://delishamarie.com/contact');
+      expect(resolvePageUrl('home:story', 'https://delishamarie.com')).toBe(
+        'https://delishamarie.com/story',
+      );
+      expect(resolvePageUrl('kitchen:tips', 'https://delishamarie.com/kitchen')).toBe(
+        'https://delishamarie.com/kitchen/tips',
+      );
+      expect(resolvePageUrl('baking-guide', 'https://delishamarie.com')).toBe(
+        'https://delishamarie.com/kitchen/baking-guide',
+      );
     });
 
     it('llmsHandler should use http://localhost:4200 for About and Contact when running locally', async () => {
@@ -556,21 +556,7 @@ describe('llms endpoint', () => {
       expect(res.status).toBe(200);
       expect(res.text).toContain('- [About Delisha Marie](http://localhost:4200/about)');
       expect(res.text).toContain('- [Contact](http://localhost:4200/contact)');
-    });
-
-    it('hasKitchenPrefix should detect kitchen prefix across paths, baseUrls and ROBOTS_TXT', () => {
-      expect(hasKitchenPrefix('/kitchen/llms.txt')).toBe(true);
-      expect(hasKitchenPrefix('/api/kitchen/extra')).toBe(true);
-      expect(hasKitchenPrefix('/llms.txt', 'https://delishamarie.com/kitchen')).toBe(true);
-      expect(
-        hasKitchenPrefix(
-          '/llms.txt',
-          'https://delishamarie.com',
-          '{"sitemap":["/kitchen/sitemap.xml"]}',
-        ),
-      ).toBe(true);
-      expect(hasKitchenPrefix('/llms.txt', 'https://delishamarie.com', '{"rules":[]}')).toBe(false);
-      expect(hasKitchenPrefix(undefined, undefined, '')).toBe(false);
+      expect(res.text).toContain('- [Kitchen](http://localhost:4200/kitchen)');
     });
 
     it('generateLlmsTxt handles empty category counts and extra pages gracefully', () => {
@@ -588,11 +574,23 @@ describe('llms endpoint', () => {
       expect(textWithEmptyPages).not.toContain('## Published Recipes');
     });
 
-    it('getHomeUrl handles undefined req and explicit fallbackBaseUrl', () => {
-      expect(getHomeUrl('/about', undefined, 'https://fallback.com')).toBe(
-        'https://fallback.com/about',
+    it('generateLlmsFullTxt handles legacy unprefixed about/contact/faq/privacy-policy slugs', () => {
+      const fullText = generateLlmsFullTxt(
+        'https://example.com/kitchen',
+        [],
+        [
+          { title: 'About', slug: 'about', content: 'Legacy about' },
+          { title: 'Contact', slug: 'contact', content: 'Legacy contact' },
+          { title: 'FAQ', slug: 'faq', content: 'Legacy faq' },
+          { title: 'Privacy', slug: 'privacy-policy', content: null },
+        ],
       );
-      expect(getHomeUrl('/about', undefined, '')).toBe('/about');
+      expect(fullText).toContain('- **URL**: https://example.com/about\nLegacy about');
+      expect(fullText).toContain('- **URL**: https://example.com/contact\nLegacy contact');
+      expect(fullText).toContain('- **URL**: https://example.com/kitchen/faq\nLegacy faq');
+      expect(fullText).toContain(
+        '- **URL**: https://example.com/kitchen/privacy-policy\nPrivacy and data handling policies for Delisha Marie visitors.',
+      );
     });
 
     it('formatFullRecipe handles recipes with empty ingredients and instructions', () => {

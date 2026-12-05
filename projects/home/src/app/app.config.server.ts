@@ -5,14 +5,15 @@ import {
   mergeApplicationConfig,
   provideAppInitializer,
 } from '@angular/core';
-import { provideServerRendering, withRoutes } from '@angular/ssr';
+import { provideServerRendering, withAppShell, withRoutes } from '@angular/ssr';
 import { PluginRegistry, vercelAbsoluteUrlInterceptor } from '@dm/library';
+import { AppShell } from './app-shell/app-shell';
 import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
 
 const serverConfig: ApplicationConfig = {
   providers: [
-    provideServerRendering(withRoutes(serverRoutes)),
+    provideServerRendering(withRoutes(serverRoutes), withAppShell(AppShell)),
     provideHttpClient(withInterceptors([vercelAbsoluteUrlInterceptor])),
     provideAppInitializer(() => inject(PluginRegistry).initAll(true)),
   ],

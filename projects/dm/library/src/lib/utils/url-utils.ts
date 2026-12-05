@@ -171,3 +171,21 @@ export function camelCaseKeys<T>(obj: T): T {
   }
   return obj;
 }
+
+/**
+ * Idempotently prefixes relative kitchen routes with `/kitchen`.
+ * Preserves empty strings, external/mailto/anchor links, and already-prefixed `/kitchen` paths.
+ */
+export function prefixKitchenUrl(url: string): string {
+  if (!url) {
+    return '';
+  }
+  if (/^https?:\/\//i.test(url) || url.startsWith('mailto:') || url.startsWith('#')) {
+    return url;
+  }
+  const normalized = url.startsWith('/') ? url : `/${url}`;
+  if (normalized === '/kitchen' || normalized.startsWith('/kitchen/')) {
+    return normalized;
+  }
+  return `/kitchen${normalized}`;
+}

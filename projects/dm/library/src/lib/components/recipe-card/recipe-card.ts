@@ -35,7 +35,7 @@ export type RecipeCardVariant =
           <div
             class="relative aspect-[16/10] overflow-hidden bg-[var(--mat-sys-surface-container-highest)]">
             <a
-              [routerLink]="['/recipe', recipe().slug]"
+              [routerLink]="[recipeBasePath(), recipe().slug]"
               class="block w-full h-full"
               [attr.aria-label]="recipe().title">
               <img
@@ -63,7 +63,7 @@ export type RecipeCardVariant =
               </a>
             }
 
-            <a [routerLink]="['/recipe', recipe().slug]" class="block mb-3">
+            <a [routerLink]="[recipeBasePath(), recipe().slug]" class="block mb-3">
               <h3
                 class="text-xl font-bold font-serif line-clamp-2 text-[var(--mat-sys-on-surface)] group-hover:text-[var(--mat-sys-primary)] transition-colors leading-snug">
                 {{ recipe().title }}
@@ -79,7 +79,9 @@ export type RecipeCardVariant =
       }
 
       @case ('card-link') {
-        <a [routerLink]="['/recipe', recipe().slug]" class="block no-underline text-inherit h-full">
+        <a
+          [routerLink]="[recipeBasePath(), recipe().slug]"
+          class="block no-underline text-inherit h-full">
           <mat-card
             class="!bg-[var(--mat-sys-surface-container)] !rounded-[2.5rem] overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 group border border-[var(--mat-sys-outline-variant)] flex flex-col h-full">
             <div class="aspect-[4/3] overflow-hidden relative">
@@ -115,7 +117,7 @@ export type RecipeCardVariant =
 
       @case ('ranked-stars') {
         <a
-          [routerLink]="['/recipe', recipe().slug]"
+          [routerLink]="[recipeBasePath(), recipe().slug]"
           class="block no-underline text-inherit relative h-full">
           <mat-card
             class="!bg-[var(--mat-sys-surface-container)] !rounded-3xl border-none overflow-hidden transition-all hover:-translate-y-2 hover:shadow-xl group h-full flex flex-col relative z-0">
@@ -155,7 +157,9 @@ export type RecipeCardVariant =
       }
 
       @case ('destination-link') {
-        <a [routerLink]="['/recipe', recipe().slug]" class="block no-underline text-inherit h-full">
+        <a
+          [routerLink]="[recipeBasePath(), recipe().slug]"
+          class="block no-underline text-inherit h-full">
           <mat-card
             class="!bg-[var(--mat-sys-surface-container)] !rounded-3xl border-none overflow-hidden transition-all hover:-translate-y-2 hover:shadow-xl group h-full flex flex-col">
             <div class="relative h-64 overflow-hidden shrink-0">
@@ -182,7 +186,7 @@ export type RecipeCardVariant =
             <mat-card-actions class="!p-6 !pt-0 flex justify-between items-center">
               <button
                 mat-button
-                [routerLink]="['/recipe', recipe().slug]"
+                [routerLink]="[recipeBasePath(), recipe().slug]"
                 class="!text-[var(--mat-sys-primary)] font-bold">
                 Read Full Recipe
               </button>
@@ -202,6 +206,7 @@ export class RecipeCard {
   readonly priority = input<boolean>(false);
   readonly aspectRatio = input<'16/10' | '4/3' | 'h-64'>('16/10');
   readonly maxDescriptionLength = input<number>(140);
+  readonly recipeBasePath = input<string>('/kitchen/recipe');
 
   readonly truncatedDescription = computed(() => {
     const desc = this.recipe()?.description;

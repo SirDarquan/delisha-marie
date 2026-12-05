@@ -91,7 +91,7 @@ function isAllowedKitchenIp(req: VercelRequest): boolean {
   return Boolean(clientIp && allowed.includes(clientIp));
 }
 
-const configHandler = async (req: VercelRequest, res: VercelResponse): Promise<void> => {
+const configHandler = (req: VercelRequest, res: VercelResponse): void => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.status(404).json({ error: 'Not found' });
     return;

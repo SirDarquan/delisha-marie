@@ -248,6 +248,17 @@ function applyRecipeFilters<
   return query;
 }
 
+function toKitchenPath(url: string): string {
+  if (url === '/kitchen' || url.startsWith('/kitchen/')) {
+    return url;
+  }
+  return `/kitchen${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
+function cleanRecipeSlug(slug: string): string {
+  return slug.replace(/^\/?(?:kitchen\/)?recipe\//, '').replace(/^\//, '');
+}
+
 function formatDbRecipes(data: DbRecipe[]): FormattedRecipe[] {
   return data.map((recipeRaw: DbRecipe) => {
     const recipe = recipeRaw as DbRecipe;
@@ -264,8 +275,16 @@ function formatDbRecipes(data: DbRecipe[]): FormattedRecipe[] {
     if (validCats.length > 0) {
       const isTheBest = Boolean(recipe['the_best']);
       const pool = isTheBest
-        ? validCats.filter((c) => c.url.startsWith('/the-best-recipes'))
-        : validCats.filter((c) => !c.url.startsWith('/the-best-recipes'));
+        ? validCats.filter(
+            (c) =>
+              c.url.startsWith('/the-best-recipes') ||
+              c.url.startsWith('/kitchen/the-best-recipes'),
+          )
+        : validCats.filter(
+            (c) =>
+              !c.url.startsWith('/the-best-recipes') &&
+              !c.url.startsWith('/kitchen/the-best-recipes'),
+          );
       const activePool = pool.length > 0 ? pool : validCats;
       chosenCat = activePool.reduce(
         (prev, curr) => (curr.url.split('/').length > prev.url.split('/').length ? curr : prev),
@@ -273,9 +292,9 @@ function formatDbRecipes(data: DbRecipe[]): FormattedRecipe[] {
       );
     }
 
-    const defaultUrl = recipe['the_best'] ? '/the-best-recipes' : '/recipes';
+    const defaultUrl = recipe['the_best'] ? '/kitchen/the-best-recipes' : '/kitchen/recipes';
     const defaultName = recipe['the_best'] ? 'The Best Recipes' : 'Recipes';
-    const location = chosenCat?.url || defaultUrl;
+    const location = toKitchenPath(chosenCat?.url || defaultUrl);
     const locationName = chosenCat?.name || defaultName;
 
     const cleanRecipe = { ...recipe };
@@ -408,7 +427,9 @@ async function getAdjacentRecipe(
   const filtered = (data || []).map((m) => m as unknown as { title: string; slug: string });
 
   const next =
-    filtered.length > 0 ? { title: filtered[0].title, slug: '/recipe/' + filtered[0].slug } : null;
+    filtered.length > 0
+      ? { title: filtered[0].title, slug: '/kitchen/recipe/' + filtered[0].slug }
+      : null;
 
   return next;
 }
@@ -452,20 +473,21 @@ function buildBreadcrumbs(
 
   if (categories.length === 0) {
     const mainLabel = recipe.the_best ? 'The Best Recipes' : 'Recipes';
-    const mainUrl = recipe.the_best ? '/the-best-recipes' : '/recipes';
+    const mainUrl = recipe.the_best ? '/kitchen/the-best-recipes' : '/kitchen/recipes';
     breadcrumbItems.push([
-      { label: 'Home', url: '/' },
+      { label: 'Kitchen', url: '/kitchen' },
       { label: mainLabel, url: mainUrl },
-      { label: recipe.title, url: '/recipe/' + recipe.slug },
+      { label: recipe.title, url: '/kitchen/recipe/' + recipe.slug },
     ]);
     return { main: 0, items: breadcrumbItems };
   }
 
   categories.forEach((cat) => {
-    const trail: { label: string; url?: string }[] = [{ label: 'Home', url: '/' }];
-    const parts = cat.url.split('/').filter(Boolean);
+    const trail: { label: string; url?: string }[] = [{ label: 'Kitchen', url: '/kitchen' }];
+    const cleanCatUrl = cat.url.replace(/^\/kitchen(?=\/|$)/, '');
+    const parts = cleanCatUrl.split('/').filter(Boolean);
 
-    let currentPath = '';
+    let currentPath = '/kitchen';
     for (let i = 0; i < parts.length; i++) {
       const segment = parts[i];
       currentPath += '/' + segment;
@@ -473,11 +495,11 @@ function buildBreadcrumbs(
       trail.push({ label, url: currentPath });
     }
 
-    trail.push({ label: recipe.title, url: '/recipe/' + recipe.slug });
+    trail.push({ label: recipe.title, url: '/kitchen/recipe/' + recipe.slug });
     breadcrumbItems.push(trail);
   });
 
-  const prefixUrl = recipe.the_best ? '/the-best-recipes' : '/recipes';
+  const prefixUrl = recipe.the_best ? '/kitchen/the-best-recipes' : '/kitchen/recipes';
   let mainIndex = breadcrumbItems.findIndex((trail) => trail[1]?.url === prefixUrl);
   if (mainIndex === -1) mainIndex = 0;
 
@@ -511,7 +533,7 @@ async function fetchTopComments(
 async function handleGetTopComments(req: VercelRequest, res: VercelResponse, slug: string) {
   try {
     const supabase = await getSupabaseClient();
-    const cleanSlug = slug.replace(/^\/?recipe\//, '').replace(/^\//, '');
+    const cleanSlug = cleanRecipeSlug(slug);
     const comments = await fetchTopComments(supabase, cleanSlug);
     res.json(comments);
   } catch (err: unknown) {
@@ -1071,7 +1093,7 @@ async function getRecipeDataBySlug(
 async function handleGetBySlug(req: VercelRequest, res: VercelResponse, slug: string) {
   try {
     const supabase = await getSupabaseClient();
-    const cleanSlug = slug.replace(/^\/?recipe\//, '').replace(/^\//, '');
+    const cleanSlug = cleanRecipeSlug(slug);
     const refresh = req.query['refresh'] === 'true';
     const previewQuery = req.query['preview'];
     const previewToken =
@@ -1094,7 +1116,7 @@ async function handleGetBySlug(req: VercelRequest, res: VercelResponse, slug: st
 async function handleGetTitle(req: VercelRequest, res: VercelResponse, slug: string) {
   try {
     const supabase = await getSupabaseClient();
-    const cleanSlug = slug.replace(/^\/?recipe\//, '').replace(/^\//, '');
+    const cleanSlug = cleanRecipeSlug(slug);
     const previewQuery = req.query['preview'];
     const previewToken =
       typeof previewQuery === 'string' && previewQuery.trim() ? previewQuery.trim() : undefined;
@@ -1145,30 +1167,38 @@ async function handleGetTitle(req: VercelRequest, res: VercelResponse, slug: str
   }
 }
 
+function parsePreviewToken(queryVal: unknown): string | undefined {
+  return typeof queryVal === 'string' && queryVal.trim() ? queryVal.trim() : undefined;
+}
+
+function getCachedSeoPayload(cleanSlug: string): Record<string, unknown> | null {
+  const cached = recipeSlugCache.get(cleanSlug);
+  if (!cached || Date.now() - cached.timestamp >= 1000 * 60 * 5) {
+    return null;
+  }
+  const raw = cached.rawRecipe;
+  return camelCaseKeys({
+    title: raw['title'],
+    description: raw['description'],
+    keywords: raw['keywords'],
+    image: raw['image'],
+    image_width: raw['image_width'],
+    image_height: raw['image_height'],
+    image_type: raw['image_type'],
+  }) as Record<string, unknown>;
+}
+
 async function handleSeoBySlug(req: VercelRequest, res: VercelResponse, slug: string) {
   try {
     const supabase = await getSupabaseClient();
-    const cleanSlug = slug.replace(/^\/?recipe\//, '').replace(/^\//, '');
+    const cleanSlug = cleanRecipeSlug(slug);
     const refresh = req.query['refresh'] === 'true';
-    const previewQuery = req.query['preview'];
-    const previewToken =
-      typeof previewQuery === 'string' && previewQuery.trim() ? previewQuery.trim() : undefined;
+    const previewToken = parsePreviewToken(req.query['preview']);
 
     if (!previewToken && !refresh && process.env['NODE_ENV'] !== 'test') {
-      const cached = recipeSlugCache.get(cleanSlug);
-      if (cached && Date.now() - cached.timestamp < 1000 * 60 * 5) {
-        const raw = cached.rawRecipe;
-        res.json(
-          camelCaseKeys({
-            title: raw['title'],
-            description: raw['description'],
-            keywords: raw['keywords'],
-            image: raw['image'],
-            image_width: raw['image_width'],
-            image_height: raw['image_height'],
-            image_type: raw['image_type'],
-          }),
-        );
+      const cachedSeo = getCachedSeoPayload(cleanSlug);
+      if (cachedSeo) {
+        res.json(cachedSeo);
         return;
       }
     }
@@ -1204,12 +1234,7 @@ async function handleSeoBySlug(req: VercelRequest, res: VercelResponse, slug: st
       data = scheduledRes.data;
     }
 
-    if (!data) {
-      res.json(null);
-      return;
-    }
-
-    res.json(camelCaseKeys(data));
+    res.json(data ? camelCaseKeys(data) : null);
   } catch (err: unknown) {
     console.error(err);
     const msg = err instanceof Error ? err.message : String(err);
@@ -1220,7 +1245,7 @@ async function handleSeoBySlug(req: VercelRequest, res: VercelResponse, slug: st
 async function handleSchemaBySlug(req: VercelRequest, res: VercelResponse, slug: string) {
   try {
     const supabase = await getSupabaseClient();
-    const cleanSlug = slug.replace(/^\/?recipe\//, '').replace(/^\//, '');
+    const cleanSlug = cleanRecipeSlug(slug);
     const refresh = req.query['refresh'] === 'true';
 
     if (!refresh && !isCacheDisabled()) {
@@ -1268,7 +1293,7 @@ async function handleSchemaBySlug(req: VercelRequest, res: VercelResponse, slug:
 async function handleGetBreadcrumbs(req: VercelRequest, res: VercelResponse, slug: string) {
   try {
     const supabase = await getSupabaseClient();
-    const cleanSlug = slug.replace(/^\/?recipe\//, '').replace(/^\//, '');
+    const cleanSlug = cleanRecipeSlug(slug);
 
     const breadcrumbs = await fetchBreadcrumbsBySlug(supabase, cleanSlug);
     res.json(breadcrumbs);
@@ -1282,7 +1307,7 @@ async function handleGetBreadcrumbs(req: VercelRequest, res: VercelResponse, slu
 async function handleGetNavigation(req: VercelRequest, res: VercelResponse, slug: string) {
   try {
     const supabase = await getSupabaseClient();
-    const cleanSlug = slug.replace(/^\/?recipe\//, '').replace(/^\//, '');
+    const cleanSlug = cleanRecipeSlug(slug);
 
     const nav = await fetchNavigationBySlug(supabase, cleanSlug);
     res.json(nav);
@@ -1296,7 +1321,7 @@ async function handleGetNavigation(req: VercelRequest, res: VercelResponse, slug
 async function handleGetStats(req: VercelRequest, res: VercelResponse, slugOrId: string) {
   try {
     const supabase = await getSupabaseClient();
-    const cleanSlug = slugOrId.replace(/^\/?recipe\//, '').replace(/^\//, '');
+    const cleanSlug = cleanRecipeSlug(slugOrId);
 
     const stats = await fetchStatsBySlug(supabase, cleanSlug);
     res.json(stats);
@@ -1414,32 +1439,38 @@ const routes: IRecipeRoute[] = [
   },
 ];
 
-const recipesHandler = async (req: VercelRequest, res: VercelResponse) => {
-  let pathname = '/';
-  const slug = req.query['slug'];
-  if (slug) {
-    const slugArr = Array.isArray(slug) ? slug : [slug];
-    pathname = '/' + slugArr.join('/');
+function resolveRecipePathname(slug: unknown): string {
+  if (!slug) {
+    return '/';
   }
+  const slugArr = Array.isArray(slug) ? slug : [slug];
+  return '/' + slugArr.join('/');
+}
+
+function setRecipeCacheHeaders(req: VercelRequest, res: VercelResponse): void {
+  if (req.method !== 'GET') {
+    return;
+  }
+  const isPreview = Boolean(parsePreviewToken(req.query['preview']));
+  res.setHeader(
+    'Cache-Control',
+    isPreview
+      ? 'private, no-store, no-cache, must-revalidate'
+      : 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400',
+  );
+}
+
+const recipesHandler = async (req: VercelRequest, res: VercelResponse) => {
+  const pathname = resolveRecipePathname(req.query['slug']);
 
   try {
-    if (req.method === 'GET') {
-      const isPreview =
-        typeof req.query['preview'] === 'string' && req.query['preview'].trim().length > 0;
-      res.setHeader(
-        'Cache-Control',
-        isPreview
-          ? 'private, no-store, no-cache, must-revalidate'
-          : 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400',
-      );
-    }
+    setRecipeCacheHeaders(req, res);
     for (const route of routes) {
-      if (req.method === route.method) {
-        const match = route.pattern.exec(pathname);
-        if (match) {
-          await route.handler(req, res, match);
-          return;
-        }
+      if (req.method !== route.method) continue;
+      const match = route.pattern.exec(pathname);
+      if (match) {
+        await route.handler(req, res, match);
+        return;
       }
     }
     res.status(404).json({ error: 'Not found', pathname, method: req.method });

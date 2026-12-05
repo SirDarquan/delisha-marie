@@ -37,19 +37,58 @@ export interface LlmsCategoryCounts {
   hasTheBest?: boolean;
 }
 
-export function hasKitchenPrefix(
-  rawPath?: string,
-  baseUrl?: string,
-  robotsTxtEnv?: string,
-): boolean {
-  if (rawPath && (rawPath.startsWith('/kitchen') || rawPath.includes('/kitchen/'))) {
-    return true;
+export function normalizeRootUrl(baseUrl: string): string {
+  return baseUrl.replace(/\/kitchen\/?$/, '').replace(/\/$/, '');
+}
+
+export function stripPagePrefix(slug: string): string {
+  return slug.replace(/^(home|kitchen):/, '');
+}
+
+export function resolvePageUrl(slug: string, rootUrl: string): string {
+  const cleanRoot = normalizeRootUrl(rootUrl);
+  if (slug.startsWith('home:')) {
+    return `${cleanRoot}/${slug.slice(5)}`;
   }
-  if (baseUrl?.includes('/kitchen')) {
-    return true;
+  if (slug.startsWith('kitchen:')) {
+    return `${cleanRoot}/kitchen/${slug.slice(8)}`;
   }
-  const robotsEnv = robotsTxtEnv ?? process.env['ROBOTS_TXT'] ?? '';
-  return robotsEnv.includes('/kitchen');
+  return `${cleanRoot}/kitchen/${slug}`;
+}
+
+function toPrimitiveText(value: unknown): string {
+  if (typeof value === 'string' || typeof value === 'number') {
+    return String(value);
+  }
+  return '';
+}
+
+function stripHtmlTags(input: string): string {
+  let result = '';
+  let inTag = false;
+  for (const ch of input) {
+    if (ch === '<') {
+      inTag = true;
+    } else if (ch === '>') {
+      inTag = false;
+    } else if (!inTag) {
+      result += ch;
+    }
+  }
+  return result;
+}
+
+function trimTrailingHorizontalWhitespace(input: string): string {
+  return input
+    .split('\n')
+    .map((line) => {
+      let end = line.length;
+      while (end > 0 && (line[end - 1] === ' ' || line[end - 1] === '\t')) {
+        end--;
+      }
+      return line.slice(0, end);
+    })
+    .join('\n');
 }
 
 export function normalizeIngredients(ingredients: unknown): string[] {
@@ -61,9 +100,9 @@ export function normalizeIngredients(ingredients: unknown): string[] {
         }
         if (typeof item === 'object' && item !== null) {
           const rec = item as Record<string, unknown>;
-          const name = rec['name'] || rec['ingredient'] || rec['item'] || '';
-          const amount = rec['amount'] || rec['quantity'] || '';
-          const unit = rec['unit'] || '';
+          const name = toPrimitiveText(rec['name'] || rec['ingredient'] || rec['item']);
+          const amount = toPrimitiveText(rec['amount'] || rec['quantity']);
+          const unit = toPrimitiveText(rec['unit']);
           const text = `${amount} ${unit} ${name}`.replace(/\s+/g, ' ').trim();
           return text || (typeof rec['text'] === 'string' ? rec['text'] : '');
         }
@@ -146,51 +185,48 @@ export function htmlToMarkdown(html?: unknown): string {
   const text = toStringContent(html);
   if (!text.trim()) return '';
 
-  return (
-    text
-      // Headings: <h1>Header</h1> -> # Header
-      .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, level, content) => {
-        const hashes = '#'.repeat(Number(level));
-        return `\n\n${hashes} ${content.trim()}\n\n`;
-      })
-      // Links: <a href="url">text</a> -> [text](url)
-      .replace(/<a\s+(?:[^>]*?\s+)?href=(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi, '[$3]($2)')
-      // Bold / Strong
-      .replace(/<(strong|b)[^>]*>([\s\S]*?)<\/\1>/gi, '**$2**')
-      // Italics / Em
-      .replace(/<(em|i)[^>]*>([\s\S]*?)<\/\1>/gi, '*$2*')
-      // List items: <li>item</li> -> - item
-      .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, '- $1\n')
-      // Paragraphs: <p>...</p> -> ...\n\n
-      .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, '$1\n\n')
-      // Line breaks
-      .replace(/<br\s*\/?>/gi, '\n')
-      // Strip remaining HTML tags
-      .replace(/<[^>]+>/g, '')
-      // Decode common HTML entities
-      .replaceAll('&amp;', '&')
-      .replaceAll('&lt;', '<')
-      .replaceAll('&gt;', '>')
-      .replaceAll('&quot;', '"')
-      .replaceAll('&#39;', "'")
-      .replaceAll('&nbsp;', ' ')
-      // Normalize excess whitespace and line breaks
-      .replace(/[ \t]+\n/g, '\n')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim()
-  );
-}
+  const converted = text
+    // Headings: <h1>Header</h1> -> # Header
+    .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, level, content) => {
+      const hashes = '#'.repeat(Number(level));
+      return `\n\n${hashes} ${content.trim()}\n\n`;
+    })
+    // Links: <a href="url">text</a> -> [text](url)
+    .replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (full, attrs: string, inner: string) => {
+      const hrefMatch = /\bhref=(?:"([^"]*)"|'([^']*)')/i.exec(attrs);
+      const href = hrefMatch?.[1] ?? hrefMatch?.[2];
+      return href !== undefined ? `[${inner}](${href})` : full;
+    })
+    // Bold / Strong
+    .replace(/<(strong|b)[^>]*>([\s\S]*?)<\/\1>/gi, '**$2**')
+    // Italics / Em
+    .replace(/<(em|i)[^>]*>([\s\S]*?)<\/\1>/gi, '*$2*')
+    // List items: <li>item</li> -> - item
+    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, '- $1\n')
+    // Paragraphs: <p>...</p> -> ...\n\n
+    .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, '$1\n\n')
+    // Line breaks
+    .replace(/<br\s*\/?>/gi, '\n');
 
-export function getHomeUrl(path = '', req?: VercelRequest, fallbackBaseUrl?: string): string {
-  const cleanPath = path.startsWith('/') ? path : `/${path}`;
-  const base = fallbackBaseUrl || (req ? getAppBaseUrl() : '');
-  return `${base}${cleanPath}`;
+  const stripped = stripHtmlTags(converted)
+    // Decode common HTML entities
+    .replaceAll('&amp;', '&')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&nbsp;', ' ');
+
+  return trimTrailingHorizontalWhitespace(stripped)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 export function formatFullRecipe(recipe: LlmsRecipe, baseUrl: string): string {
+  const rootUrl = normalizeRootUrl(baseUrl);
   const lines: string[] = [
     `### ${recipe.title}`,
-    `- **URL**: ${baseUrl}/recipe/${recipe.slug}`,
+    `- **URL**: ${rootUrl}/kitchen/recipe/${recipe.slug}`,
     ...(recipe.description ? [`- **Description**: ${htmlToMarkdown(recipe.description)}`] : []),
     ...(recipe.prep_time ? [`- **Prep Time**: ${recipe.prep_time}`] : []),
     ...(recipe.cook_time ? [`- **Cook Time**: ${recipe.cook_time}`] : []),
@@ -224,22 +260,21 @@ export function generateLlmsTxt(
   recipes: LlmsRecipe[],
   pages: LlmsPage[],
   categoryCounts?: LlmsCategoryCounts,
-  req?: VercelRequest,
 ): string {
-  const aboutUrl = getHomeUrl('/about', req, baseUrl);
-  const contactUrl = getHomeUrl('/contact', req, baseUrl);
+  const rootUrl = normalizeRootUrl(baseUrl);
 
   const sections: string[] = [
     '# Delisha Marie\n',
     '> A premier modern cooking and baking blog offering tested recipes, culinary inspiration, and step-by-step guides by Delisha Marie.\n',
     'Delisha Marie features foolproof everyday meals, celebration menus, and artisan baking. All recipes feature tested ingredient quantities, detailed preparation steps, and dietary classifications.\n',
     '## Main Pages',
-    `- [Home](${baseUrl}/): Welcome hub featuring latest recipes, top rated creations, and seasonal favorites.`,
-    `- [Recipe Directory](${baseUrl}/recipe-index): Comprehensive index of all recipes categorized by cuisine, cooking method, holiday, and special diet.`,
-    `- [About Delisha Marie](${aboutUrl}): Culinary background, philosophy, and story of Delisha Marie.`,
-    `- [Contact](${contactUrl}): Inquiries, feedback, and collaboration form.`,
-    `- [FAQ](${baseUrl}/faq): Frequently asked questions on baking conversions, ingredient substitutions, and kitchen equipment.`,
-    `- [Privacy Policy](${baseUrl}/privacy-policy): Privacy and data handling policies.`,
+    `- [Home](${rootUrl}/): Welcome hub for Delisha Marie.`,
+    `- [Kitchen](${rootUrl}/kitchen): Culinary hub featuring latest recipes, top rated creations, and seasonal favorites.`,
+    `- [Recipe Directory](${rootUrl}/kitchen/recipe-index): Comprehensive index of all recipes categorized by cuisine, cooking method, holiday, and special diet.`,
+    `- [About Delisha Marie](${rootUrl}/about): Culinary background, philosophy, and story of Delisha Marie.`,
+    `- [Contact](${rootUrl}/contact): Inquiries, feedback, and collaboration form.`,
+    `- [FAQ](${rootUrl}/kitchen/faq): Frequently asked questions on baking conversions, ingredient substitutions, and kitchen equipment.`,
+    `- [Privacy Policy](${rootUrl}/kitchen/privacy-policy): Privacy and data handling policies.`,
   ];
 
   const standardSlugs = new Set([
@@ -256,10 +291,10 @@ export function generateLlmsTxt(
 
   if (pages.length > 0) {
     const extraPages = pages
-      .filter((page) => !standardSlugs.has(page.slug))
+      .filter((page) => !standardSlugs.has(stripPagePrefix(page.slug)))
       .map(
         (page) =>
-          `- [${page.title}](${baseUrl}/${page.slug}): ${htmlToMarkdown(page.description) || 'Page on Delisha Marie.'}`,
+          `- [${page.title}](${resolvePageUrl(page.slug, rootUrl)}): ${htmlToMarkdown(page.description) || 'Page on Delisha Marie.'}`,
       );
     if (extraPages.length > 0) {
       sections.push(...extraPages);
@@ -268,25 +303,25 @@ export function generateLlmsTxt(
 
   if (recipes.length > 0) {
     const categoryLinks: string[] = [
-      `- [All Recipes](${baseUrl}/recipes): Browse all recipe collections.`,
-      `- [Cooking Methods](${baseUrl}/methods): Recipes organized by cooking method (Baking, Grilling, Air Fryer, Slow Cooker, Stovetop, etc.).`,
+      `- [All Recipes](${rootUrl}/kitchen/recipes): Browse all recipe collections.`,
+      `- [Cooking Methods](${rootUrl}/kitchen/methods): Recipes organized by cooking method (Baking, Grilling, Air Fryer, Slow Cooker, Stovetop, etc.).`,
     ];
 
     if (categoryCounts?.hasHolidays) {
       categoryLinks.push(
-        `- [Holiday Recipes](${baseUrl}/holidays): Festive holiday celebration menus and seasonal desserts.`,
+        `- [Holiday Recipes](${rootUrl}/kitchen/holidays): Festive holiday celebration menus and seasonal desserts.`,
       );
     }
 
     if (categoryCounts?.hasSpecialDiets) {
       categoryLinks.push(
-        `- [Special Diets](${baseUrl}/special-diets): Vegetarian, vegan, gluten-free, and diet-specific dishes.`,
+        `- [Special Diets](${rootUrl}/kitchen/special-diets): Vegetarian, vegan, gluten-free, and diet-specific dishes.`,
       );
     }
 
     if (categoryCounts?.hasTheBest) {
       categoryLinks.push(
-        `- [The Best Recipes](${baseUrl}/the-best-recipes): Curated top-rated recipes and crowd favorites.`,
+        `- [The Best Recipes](${rootUrl}/kitchen/the-best-recipes): Curated top-rated recipes and crowd favorites.`,
       );
     }
 
@@ -296,14 +331,14 @@ export function generateLlmsTxt(
       '\n## Published Recipes',
       ...recipes.map((recipe) => {
         const desc = htmlToMarkdown(recipe.description) || 'Delicious recipe by Delisha Marie.';
-        return `- [${recipe.title}](${baseUrl}/recipe/${recipe.slug}): ${desc}`;
+        return `- [${recipe.title}](${rootUrl}/kitchen/recipe/${recipe.slug}): ${desc}`;
       }),
     );
   }
 
   sections.push(
     '\n## Full Context',
-    `- [Full LLM Context](${baseUrl}/llms-full.txt): Complete recipes with ingredients, measurements, instructions, and full page texts for LLM ingestion.`,
+    `- [Full LLM Context](${rootUrl}/llms-full.txt): Complete recipes with ingredients, measurements, instructions, and full page texts for LLM ingestion.`,
   );
 
   return sections.join('\n');
@@ -313,8 +348,8 @@ export function generateLlmsFullTxt(
   baseUrl: string,
   recipes: LlmsRecipe[],
   pages: LlmsPage[],
-  req?: VercelRequest,
 ): string {
+  const rootUrl = normalizeRootUrl(baseUrl);
   const sections: string[] = [
     '# Delisha Marie - Full Context\n',
     '> Comprehensive repository of all published recipes, ingredient measurements, step-by-step instructions, and site pages for Delisha Marie.\n',
@@ -324,42 +359,45 @@ export function generateLlmsFullTxt(
     sections.push(
       '---\n',
       '## Recipes\n',
-      recipes.map((r) => formatFullRecipe(r, baseUrl)).join('\n\n---\n\n'),
+      recipes.map((r) => formatFullRecipe(r, rootUrl)).join('\n\n---\n\n'),
     );
   }
 
-  const aboutPage = pages.find((p) => p.slug === 'about');
-  const aboutUrl = getHomeUrl('/about', req, baseUrl);
+  const aboutPage =
+    pages.find((p) => p.slug === 'home:about') ?? pages.find((p) => p.slug === 'about');
   const aboutContent =
     htmlToMarkdown(aboutPage?.content) ||
     'Delisha Marie is a modern culinary destination offering tested, approachable recipes for home cooks and bakers everywhere.';
 
-  const contactPage = pages.find((p) => p.slug === 'contact');
-  const contactUrl = getHomeUrl('/contact', req, baseUrl);
+  const contactPage =
+    pages.find((p) => p.slug === 'home:contact') ?? pages.find((p) => p.slug === 'contact');
   const contactContent =
     htmlToMarkdown(contactPage?.content) ||
     'Get in touch with Delisha Marie for inquiries, partnerships, and recipe questions.';
 
-  const faqPage = pages.find((p) => p.slug === 'faq');
+  const faqPage =
+    pages.find((p) => p.slug === 'kitchen:faq') ?? pages.find((p) => p.slug === 'faq');
   const faqContent =
     htmlToMarkdown(faqPage?.content) ||
     'Kitchen FAQs covering baking conversions, ingredient substitutions, and cooking temperature guides.';
 
-  const privacyPage = pages.find((p) => p.slug === 'privacy-policy');
+  const privacyPage =
+    pages.find((p) => p.slug === 'kitchen:privacy-policy') ??
+    pages.find((p) => p.slug === 'privacy-policy');
 
   sections.push(
     '---\n',
     '## Information Pages\n',
     '### About Delisha Marie',
-    `- **URL**: ${aboutUrl}`,
+    `- **URL**: ${rootUrl}/about`,
     aboutContent,
     '',
     '### Contact',
-    `- **URL**: ${contactUrl}`,
+    `- **URL**: ${rootUrl}/contact`,
     contactContent,
     '',
     '### FAQ & Kitchen Tips',
-    `- **URL**: ${baseUrl}/faq`,
+    `- **URL**: ${rootUrl}/kitchen/faq`,
     faqContent,
     '',
   );
@@ -368,7 +406,12 @@ export function generateLlmsFullTxt(
     const privacyContent =
       htmlToMarkdown(privacyPage.content) ||
       'Privacy and data handling policies for Delisha Marie visitors.';
-    sections.push('### Privacy Policy', `- **URL**: ${baseUrl}/privacy-policy`, privacyContent, '');
+    sections.push(
+      '### Privacy Policy',
+      `- **URL**: ${rootUrl}/kitchen/privacy-policy`,
+      privacyContent,
+      '',
+    );
   }
 
   const handledSlugs = new Set([
@@ -380,13 +423,13 @@ export function generateLlmsFullTxt(
     '404',
     'not-found',
   ]);
-  const otherPages = pages.filter((page) => !handledSlugs.has(page.slug));
+  const otherPages = pages.filter((page) => !handledSlugs.has(stripPagePrefix(page.slug)));
   for (const page of otherPages) {
     const pageDesc = htmlToMarkdown(page.description);
     const pageBody = htmlToMarkdown(page.content);
     sections.push(
       `### ${page.title}`,
-      `- **URL**: ${baseUrl}/${page.slug}`,
+      `- **URL**: ${resolvePageUrl(page.slug, rootUrl)}`,
       ...(pageDesc ? [`- **Description**: ${pageDesc}`] : []),
       ...(pageBody ? [`\n${pageBody}`] : []),
       '',
@@ -402,9 +445,6 @@ export default async function llmsHandler(req: VercelRequest, res: VercelRespons
   const isFull =
     req.query?.['full'] === 'true' || req.query?.['full'] === '1' || rawPath.includes('llms-full');
 
-  const prefixMatch = /^(.*)\/llms(-full)?(\.txt)?$/.exec(rawPath);
-  let prefix = prefixMatch?.[1] ?? '';
-
   res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
   const isDev = getAppEnvironment() === 'local';
   res.setHeader(
@@ -415,11 +455,7 @@ export default async function llmsHandler(req: VercelRequest, res: VercelRespons
   );
 
   try {
-    const rawBaseUrl = getAppBaseUrl();
-    if (!prefix && hasKitchenPrefix(rawPath, rawBaseUrl)) {
-      prefix = '/kitchen';
-    }
-    const baseUrl = rawBaseUrl.endsWith('/kitchen') ? rawBaseUrl : `${rawBaseUrl}${prefix}`;
+    const rootUrl = normalizeRootUrl(getAppBaseUrl());
     const supabase = await getSupabaseClient();
 
     const [recipesResult, pagesResult, holidaysCountResult, dietsCountResult, theBestCountResult] =
@@ -455,9 +491,10 @@ export default async function llmsHandler(req: VercelRequest, res: VercelRespons
       ]);
 
     const recipes = (recipesResult.data || []) as LlmsRecipe[];
-    const pages = ((pagesResult.data || []) as LlmsPage[]).filter(
-      (p) => p.slug !== 'thank-you' && p.slug !== '404' && p.slug !== 'not-found',
-    );
+    const pages = ((pagesResult.data || []) as LlmsPage[]).filter((p) => {
+      const clean = stripPagePrefix(p.slug);
+      return clean !== 'thank-you' && clean !== '404' && clean !== 'not-found';
+    });
 
     const categoryCounts: LlmsCategoryCounts = {
       hasHolidays: (holidaysCountResult.count ?? 0) > 0,
@@ -466,8 +503,8 @@ export default async function llmsHandler(req: VercelRequest, res: VercelRespons
     };
 
     const markdown = isFull
-      ? generateLlmsFullTxt(baseUrl, recipes, pages, req)
-      : generateLlmsTxt(baseUrl, recipes, pages, categoryCounts, req);
+      ? generateLlmsFullTxt(rootUrl, recipes, pages)
+      : generateLlmsTxt(rootUrl, recipes, pages, categoryCounts);
 
     res.status(200).send(markdown);
   } catch (err: unknown) {

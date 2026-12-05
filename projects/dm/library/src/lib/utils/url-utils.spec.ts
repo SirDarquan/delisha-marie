@@ -1,4 +1,4 @@
-import { extractYouTubeVideoId } from './url-utils';
+import { extractYouTubeVideoId, prefixKitchenUrl } from './url-utils';
 
 describe('url-utils', () => {
   describe('extractYouTubeVideoId', () => {
@@ -38,6 +38,26 @@ describe('url-utils', () => {
     it('should return the original string if it does not match a youtube URL', () => {
       expect(extractYouTubeVideoId('dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
       expect(extractYouTubeVideoId('  dQw4w9WgXcQ  ')).toBe('dQw4w9WgXcQ');
+    });
+  });
+
+  describe('prefixKitchenUrl', () => {
+    it('should return empty string for empty input', () => {
+      expect(prefixKitchenUrl('')).toBe('');
+    });
+
+    it('should preserve external, mailto, and hash links', () => {
+      expect(prefixKitchenUrl('https://example.com/foo')).toBe('https://example.com/foo');
+      expect(prefixKitchenUrl('http://example.com/foo')).toBe('http://example.com/foo');
+      expect(prefixKitchenUrl('mailto:hi@delishamarie.com')).toBe('mailto:hi@delishamarie.com');
+      expect(prefixKitchenUrl('#respond')).toBe('#respond');
+    });
+
+    it('should prefix relative kitchen paths idempotently', () => {
+      expect(prefixKitchenUrl('/recipes/dinner')).toBe('/kitchen/recipes/dinner');
+      expect(prefixKitchenUrl('recipe/chocolate-cake')).toBe('/kitchen/recipe/chocolate-cake');
+      expect(prefixKitchenUrl('/kitchen')).toBe('/kitchen');
+      expect(prefixKitchenUrl('/kitchen/recipes/dinner')).toBe('/kitchen/recipes/dinner');
     });
   });
 });

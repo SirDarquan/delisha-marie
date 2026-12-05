@@ -170,12 +170,13 @@ describe('sitemap', () => {
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('application/xml');
       expect(res.text).toContain('<loc>https://custom-domain.com/</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/recipe-index</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/search</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/faq</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/privacy-policy</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/about</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/contact</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/about</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/contact</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/recipe-index</loc>');
+      expect(res.text).not.toContain('<loc>https://custom-domain.com/kitchen/search</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/faq</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/privacy-policy</loc>');
       expect(res.text).toContain('<changefreq>monthly</changefreq>');
       expect(res.text).toContain('<changefreq>yearly</changefreq>');
     });
@@ -189,20 +190,28 @@ describe('sitemap', () => {
 
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('application/xml');
-      expect(res.text).toContain('<loc>https://custom-domain.com/recipes</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/recipes/desserts</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/recipes/dinner</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/recipes/dinner/pasta</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/holidays</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/holidays/thanksgiving</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/holidays/christmas</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/methods</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/methods/air-fryer</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/methods/baking</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/special-diets</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/special-diets/gluten-free</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/special-diets/vegan</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/the-best-recipes</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/recipes</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/recipes/desserts</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/recipes/dinner</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/recipes/dinner/pasta</loc>',
+      );
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/holidays</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/holidays/thanksgiving</loc>',
+      );
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/holidays/christmas</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/methods</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/methods/air-fryer</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/methods/baking</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/special-diets</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/special-diets/gluten-free</loc>',
+      );
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/special-diets/vegan</loc>',
+      );
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/the-best-recipes</loc>');
     });
 
     it('should omit empty taxonomies when no recipes exist for them', async () => {
@@ -220,11 +229,13 @@ describe('sitemap', () => {
       const res = await request(app).get('/sitemap-categories.xml');
 
       expect(res.status).toBe(200);
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/recipes</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/holidays</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/methods</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/special-diets</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/the-best-recipes</loc>');
+      expect(res.text).not.toContain('<loc>https://custom-domain.com/kitchen/recipes</loc>');
+      expect(res.text).not.toContain('<loc>https://custom-domain.com/kitchen/holidays</loc>');
+      expect(res.text).not.toContain('<loc>https://custom-domain.com/kitchen/methods</loc>');
+      expect(res.text).not.toContain('<loc>https://custom-domain.com/kitchen/special-diets</loc>');
+      expect(res.text).not.toContain(
+        '<loc>https://custom-domain.com/kitchen/the-best-recipes</loc>',
+      );
       expect(res.text).not.toContain('<loc>');
     });
 
@@ -281,12 +292,16 @@ describe('sitemap', () => {
 
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('application/xml');
-      expect(res.text).toContain('<loc>https://custom-domain.com/recipe/chocolate-cake</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/recipe/chocolate-cake</loc>',
+      );
       expect(res.text).toContain('<lastmod>2026-08-01</lastmod>');
       expect(res.text).toContain('<image:loc>https://example.com/cake.jpg?a=1&amp;b=2</image:loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/recipe/simple-bread</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/recipe/simple-bread</loc>',
+      );
       expect(res.text).toContain('<lastmod>2026-07-15</lastmod>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/recipe/no-dates</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/recipe/no-dates</loc>');
     });
 
     it('should escape xml characters', async () => {
@@ -303,7 +318,7 @@ describe('sitemap', () => {
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
       const res = await request(app).get('/sitemap-recipes.xml');
       expect(res.text).toContain(
-        '<loc>https://custom-domain.com/recipe/weird-slug-&lt;&gt;&quot;&apos;&amp;</loc>',
+        '<loc>https://custom-domain.com/kitchen/recipe/weird-slug-&lt;&gt;&quot;&apos;&amp;</loc>',
       );
     });
 
@@ -555,9 +570,15 @@ describe('sitemap', () => {
 
       const resPage1 = await request(app).get('/sitemap-recipes.xml');
       expect(resPage1.status).toBe(200);
-      expect(resPage1.text).toContain('<loc>https://custom-domain.com/recipe/recipe-1</loc>');
-      expect(resPage1.text).toContain('<loc>https://custom-domain.com/recipe/recipe-2</loc>');
-      expect(resPage1.text).not.toContain('<loc>https://custom-domain.com/recipe/recipe-3</loc>');
+      expect(resPage1.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/recipe/recipe-1</loc>',
+      );
+      expect(resPage1.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/recipe/recipe-2</loc>',
+      );
+      expect(resPage1.text).not.toContain(
+        '<loc>https://custom-domain.com/kitchen/recipe/recipe-3</loc>',
+      );
 
       mockLte.mockResolvedValueOnce({
         data: [
@@ -571,9 +592,15 @@ describe('sitemap', () => {
 
       const resPage2 = await request(app).get('/sitemap-recipes-2.xml');
       expect(resPage2.status).toBe(200);
-      expect(resPage2.text).toContain('<loc>https://custom-domain.com/recipe/recipe-3</loc>');
-      expect(resPage2.text).toContain('<loc>https://custom-domain.com/recipe/recipe-4</loc>');
-      expect(resPage2.text).not.toContain('<loc>https://custom-domain.com/recipe/recipe-1</loc>');
+      expect(resPage2.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/recipe/recipe-3</loc>',
+      );
+      expect(resPage2.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/recipe/recipe-4</loc>',
+      );
+      expect(resPage2.text).not.toContain(
+        '<loc>https://custom-domain.com/kitchen/recipe/recipe-1</loc>',
+      );
     });
 
     it('should return 404 for /sitemap-recipes-1.xml because numbering starts on 2', async () => {
@@ -593,7 +620,7 @@ describe('sitemap', () => {
 
       const res = await request(app).get('/sitemap-recipes.xml?page=2');
       expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/recipe/recipe-3</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/recipe/recipe-3</loc>');
     });
 
     it('should return 404 for invalid page number like 0 or negative', async () => {
@@ -620,7 +647,7 @@ describe('sitemap', () => {
 
       const res = await request(app).get('/sitemap-recipes-2.xml');
       expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/recipe/ranged-cake</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/recipe/ranged-cake</loc>');
       expect(mockOrderDate).toHaveBeenCalledWith('created_at', { ascending: false });
       expect(mockOrderSlug).toHaveBeenCalledWith('slug', { ascending: true });
       expect(mockRange).toHaveBeenCalledWith(1000, 1999);
@@ -701,7 +728,7 @@ describe('sitemap', () => {
       expect(res.text).not.toContain('<loc>https://custom-domain.com/sitemap-recipes.xml</loc>');
     });
 
-    it('should handle items with empty or whitespace-only slugs or urls in taxonomies', async () => {
+    it('should handle items with empty, unprefixed, or already-prefixed slugs/urls in taxonomies', async () => {
       mockFrom.mockImplementation((table: string) => {
         const builder: Record<string, unknown> = {
           select: vi.fn().mockImplementation(() => builder),
@@ -709,7 +736,13 @@ describe('sitemap', () => {
           lte: vi.fn().mockImplementation(() => {
             if (table === 'categories') {
               return Promise.resolve({
-                data: [{ url: null }, { url: '   ' }, { url: 'recipes' }, { url: 'dinner' }],
+                data: [
+                  { url: null },
+                  { url: '   ' },
+                  { url: 'recipes' },
+                  { url: 'dinner' },
+                  { url: '/kitchen/recipes/pasta' },
+                ],
                 error: null,
               });
             }
@@ -730,8 +763,10 @@ describe('sitemap', () => {
       const res = await request(app).get('/sitemap-categories.xml');
 
       expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/dinner</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/holidays');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/dinner</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/recipes/pasta</loc>');
+      expect(res.text).not.toContain('/kitchen/kitchen/');
+      expect(res.text).not.toContain('<loc>https://custom-domain.com/kitchen/holidays');
     });
 
     it('should return 404 when database query fails for page >= 2', async () => {
@@ -759,7 +794,9 @@ describe('sitemap', () => {
 
       const res = await request(app).get('/sitemap-recipes-2.xml');
       expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/recipe/single-order-cake</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/recipe/single-order-cake</loc>',
+      );
     });
 
     it('should format relative recipe image using OPTIMIZE_IMAGE via buildRecipeImageTag', async () => {
@@ -799,7 +836,9 @@ describe('sitemap', () => {
 
       const res = await request(app).get('/sitemap-recipes-2.xml');
       expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/recipe/no-range-cake</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/recipe/no-range-cake</loc>',
+      );
     });
   });
 });

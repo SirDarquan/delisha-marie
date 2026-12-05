@@ -7,10 +7,18 @@
 import './commands';
 
 beforeEach(() => {
-  cy.intercept('GET', '**/api/config*', {
+  cy.intercept('HEAD', '**/config*', {
     statusCode: 200,
+    headers: { 'x-app-environment': 'local' },
+    body: '',
+  }).as('headConfig');
+
+  cy.intercept('GET', '**/config*', {
+    statusCode: 200,
+    headers: { 'x-app-environment': 'local' },
     body: {
       GoogleTagManager: { id: 'GTM-TEST' },
+      environment: 'local',
     },
   }).as('getConfig');
 
@@ -20,6 +28,11 @@ beforeEach(() => {
     body: '',
   }).as('getGtmScript');
 
+  cy.intercept('GET', '**/api/recipes*', {
+    statusCode: 200,
+    body: { items: [], total: 0 },
+  });
+
   cy.intercept('GET', '**/api/pages/home:about*', {
     statusCode: 200,
     body: {
@@ -28,8 +41,20 @@ beforeEach(() => {
       title: 'About Delisha Marie',
       description: 'The story behind the recipes and culinary passion.',
       content:
-        '<p>Welcome to Delisha Marie! Explore recipes and <a href="{{kitchenUrl}}">Visit the Kitchen</a>.</p>',
+        '<p>Welcome to Delisha Marie! Explore recipes and <a href="/kitchen">Visit the Kitchen</a>.</p>',
       updated_at: new Date().toISOString(),
     },
   }).as('getAboutPage');
+
+  cy.intercept('GET', '**/api/pages/kitchen:about*', {
+    statusCode: 200,
+    body: {
+      id: 'mock-kitchen-about-id',
+      slug: 'kitchen:about',
+      title: "About Delisha Marie's Kitchen",
+      description: 'Inside the Delisha Marie test kitchen.',
+      content: '<p>Welcome to the Delisha Marie Kitchen.</p>',
+      updated_at: new Date().toISOString(),
+    },
+  }).as('getKitchenAboutPage');
 });

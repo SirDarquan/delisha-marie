@@ -28,14 +28,14 @@ describe('dynamicPageResolver (home)', () => {
     const result = await TestBed.runInInjectionContext(() =>
       dynamicPageResolver(route, {} as unknown as RouterStateSnapshot),
     );
-    expect(mockPagesService.getPage).toHaveBeenCalledWith('about');
+    expect(mockPagesService.getPage).toHaveBeenCalledWith('about', 'home');
     expect(result).toBe('About Delisha Marie');
   });
 
-  it('should resolve page title when slug is in route data', async () => {
+  it('should resolve page title when slug and namespace are in route data', async () => {
     const route = {
       paramMap: { get: () => null },
-      data: { slug: 'faq' },
+      data: { slug: 'faq', namespace: 'kitchen' },
     } as unknown as ActivatedRouteSnapshot;
 
     mockPagesService.getPage.mockResolvedValue({ title: 'Frequently Asked Questions' });
@@ -43,7 +43,7 @@ describe('dynamicPageResolver (home)', () => {
     const result = await TestBed.runInInjectionContext(() =>
       dynamicPageResolver(route, {} as unknown as RouterStateSnapshot),
     );
-    expect(mockPagesService.getPage).toHaveBeenCalledWith('faq');
+    expect(mockPagesService.getPage).toHaveBeenCalledWith('faq', 'kitchen');
     expect(result).toBe('Frequently Asked Questions');
   });
 

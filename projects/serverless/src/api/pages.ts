@@ -28,7 +28,7 @@ export default async function pagesHandler(req: VercelRequest, res: VercelRespon
       .single();
 
     // Fallback: If kitchen:slug was not found, check for legacy unprefixed slug
-    if (error && error.code === 'PGRST116' && slug.startsWith('kitchen:')) {
+    if (error?.code === 'PGRST116' && slug.startsWith('kitchen:')) {
       const legacySlug = slug.slice(8); // remove 'kitchen:'
       const fallbackResult = await supabase
         .from('pages')

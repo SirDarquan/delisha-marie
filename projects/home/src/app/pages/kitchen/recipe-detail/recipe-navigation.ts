@@ -1,0 +1,78 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  ViewEncapsulation,
+} from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
+import { prefixKitchenUrl } from '@dm/library';
+
+export interface NavRecipe {
+  title: string;
+  slug: string;
+}
+
+@Component({
+  selector: 'dml-recipe-navigation',
+  imports: [RouterLink, MatIconModule],
+  template: `
+    @if (shouldShow()) {
+      <div class="recipe-navigation my-12 border-y border-[var(--mat-sys-outline-variant)] py-10">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+          <!-- Previous Link -->
+          <div class="prev-container">
+            @if (previous(); as prev) {
+              <a [routerLink]="prefixKitchenUrl(prev.slug)" class="group block no-underline">
+                <div
+                  class="flex items-center gap-2 mb-2 opacity-40 group-hover:opacity-100 group-hover:text-[var(--mat-sys-primary)] transition-all">
+                  <mat-icon class="text-xl">arrow_back</mat-icon>
+                  <span class="text-[10px] font-black uppercase tracking-widest"
+                    >Previous Recipe</span
+                  >
+                </div>
+                <h4
+                  class="text-2xl md:text-3xl font-black group-hover:text-[var(--mat-sys-primary)] transition-colors leading-tight tracking-tight pl-7">
+                  {{ prev.title }}
+                </h4>
+              </a>
+            }
+          </div>
+
+          <!-- Next Link -->
+          <div class="next-container text-right">
+            @if (next(); as n) {
+              <a [routerLink]="prefixKitchenUrl(n.slug)" class="group block no-underline">
+                <div
+                  class="flex flex-row-reverse items-center gap-2 mb-2 opacity-40 group-hover:opacity-100 group-hover:text-[var(--mat-sys-primary)] transition-all">
+                  <mat-icon class="text-xl">arrow_forward</mat-icon>
+                  <span class="text-[10px] font-black uppercase tracking-widest">Next Recipe</span>
+                </div>
+                <h4
+                  class="text-2xl md:text-3xl font-black group-hover:text-[var(--mat-sys-primary)] transition-colors leading-tight tracking-tight pr-7">
+                  {{ n.title }}
+                </h4>
+              </a>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  `,
+
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RecipeNavigation {
+  protected readonly prefixKitchenUrl = prefixKitchenUrl;
+  previous = input<NavRecipe | null>(null);
+  next = input<NavRecipe | null>(null);
+
+  // Requirement:
+  // If this is the first recipe (index 0), nothing shows.
+  // If it's the second recipe (index 1) or more, show navigation.
+  shouldShow = computed(() => {
+    return this.previous() || this.next();
+  });
+}

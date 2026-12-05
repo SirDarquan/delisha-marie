@@ -175,7 +175,7 @@ describe('Recipes Router API', () => {
     expect(res.body.items).toHaveLength(2);
     expect(res.body.total).toBe(2);
     expect(res.body.items[0].title).toBe('Recipe 1');
-    expect(res.body.items[0].location).toBe('/recipes/dinner');
+    expect(res.body.items[0].location).toBe('/kitchen/recipes/dinner');
     expect(res.body.items[0].locationName).toBe('Dinner');
     expect(res.body.items[0].method).toBe('Baking');
     expect(res.body.items[0].holidays).toEqual(['Christmas']);
@@ -577,22 +577,22 @@ describe('Recipes Router API', () => {
       expect(res.body.breadcrumbs.main).toBe(0);
       expect(res.body.breadcrumbs.items).toHaveLength(2);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
-        { label: 'Recipes', url: '/recipes' },
-        { label: 'Dinner', url: '/recipes/dinner' },
-        { label: 'Recipe 1', url: '/recipe/r1' },
+        { label: 'Kitchen', url: '/kitchen' },
+        { label: 'Recipes', url: '/kitchen/recipes' },
+        { label: 'Dinner', url: '/kitchen/recipes/dinner' },
+        { label: 'Recipe 1', url: '/kitchen/recipe/r1' },
       ]);
       expect(res.body.breadcrumbs.items[1]).toEqual([
-        { label: 'Home', url: '/' },
-        { label: 'Recipes', url: '/recipes' },
-        { label: 'Dinner', url: '/recipes/dinner' },
-        { label: 'Pasta', url: '/recipes/dinner/pasta' },
-        { label: 'Recipe 1', url: '/recipe/r1' },
+        { label: 'Kitchen', url: '/kitchen' },
+        { label: 'Recipes', url: '/kitchen/recipes' },
+        { label: 'Dinner', url: '/kitchen/recipes/dinner' },
+        { label: 'Pasta', url: '/kitchen/recipes/dinner/pasta' },
+        { label: 'Recipe 1', url: '/kitchen/recipe/r1' },
       ]);
       expect(res.body.navigation.prev.title).toBe('Prev Title');
-      expect(res.body.navigation.prev.slug).toBe('/recipe/prev-slug');
+      expect(res.body.navigation.prev.slug).toBe('/kitchen/recipe/prev-slug');
       expect(res.body.navigation.next.title).toBe('Next Title');
-      expect(res.body.navigation.next.slug).toBe('/recipe/next-slug');
+      expect(res.body.navigation.next.slug).toBe('/kitchen/recipe/next-slug');
     });
 
     it('should return null when recipe is not found', async () => {
@@ -789,11 +789,11 @@ describe('Recipes Router API', () => {
       const res = await createRequestMock(recipesRouter)().get('/api/recipes/r2');
       expect(res.status).toBe(200);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
-        { label: 'The Best Recipes', url: '/the-best-recipes' },
-        { label: 'The Best Dinner', url: '/the-best-recipes/the-best-dinner' },
-        { label: 'The Best Steak', url: '/the-best-recipes/the-best-dinner/steak' },
-        { label: 'Recipe 2', url: '/recipe/r2' },
+        { label: 'Kitchen', url: '/kitchen' },
+        { label: 'The Best Recipes', url: '/kitchen/the-best-recipes' },
+        { label: 'The Best Dinner', url: '/kitchen/the-best-recipes/the-best-dinner' },
+        { label: 'The Best Steak', url: '/kitchen/the-best-recipes/the-best-dinner/steak' },
+        { label: 'Recipe 2', url: '/kitchen/recipe/r2' },
       ]);
     });
 
@@ -853,9 +853,9 @@ describe('Recipes Router API', () => {
       const res = await createRequestMock(recipesRouter)().get('/api/recipes/r4');
       expect(res.status).toBe(200);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
-        { label: 'The Best Recipes', url: '/the-best-recipes' },
-        { label: 'Recipe 4', url: '/recipe/r4' },
+        { label: 'Kitchen', url: '/kitchen' },
+        { label: 'The Best Recipes', url: '/kitchen/the-best-recipes' },
+        { label: 'Recipe 4', url: '/kitchen/recipe/r4' },
       ]);
     });
 
@@ -919,10 +919,10 @@ describe('Recipes Router API', () => {
       const res = await createRequestMock(recipesRouter)().get('/api/recipes/r5');
       expect(res.status).toBe(200);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
-        { label: 'Recipes', url: '/recipes' },
-        { label: 'Dinner', url: '/recipes/dinner' },
-        { label: 'Recipe 5', url: '/recipe/r5' },
+        { label: 'Kitchen', url: '/kitchen' },
+        { label: 'Recipes', url: '/kitchen/recipes' },
+        { label: 'Dinner', url: '/kitchen/recipes/dinner' },
+        { label: 'Recipe 5', url: '/kitchen/recipe/r5' },
       ]);
     });
 
@@ -981,11 +981,14 @@ describe('Recipes Router API', () => {
       );
       expect(res.status).toBe(200);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
-        { label: 'Recipes', url: '/recipes' },
-        { label: 'Dinner', url: '/recipes/dinner' },
-        { label: 'Pasta', url: '/recipes/dinner/pasta' },
-        { label: 'Garlic Butter Steak Bites 9', url: '/recipe/garlic-butter-steak-bites-9' },
+        { label: 'Kitchen', url: '/kitchen' },
+        { label: 'Recipes', url: '/kitchen/recipes' },
+        { label: 'Dinner', url: '/kitchen/recipes/dinner' },
+        { label: 'Pasta', url: '/kitchen/recipes/dinner/pasta' },
+        {
+          label: 'Garlic Butter Steak Bites 9',
+          url: '/kitchen/recipe/garlic-butter-steak-bites-9',
+        },
       ]);
     });
 
@@ -1036,9 +1039,9 @@ describe('Recipes Router API', () => {
       const res = await createRequestMock(recipesRouter)().get('/api/recipes/r3');
       expect(res.status).toBe(200);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
-        { label: 'Recipes', url: '/recipes' },
-        { label: 'Recipe 3', url: '/recipe/r3' },
+        { label: 'Kitchen', url: '/kitchen' },
+        { label: 'Recipes', url: '/kitchen/recipes' },
+        { label: 'Recipe 3', url: '/kitchen/recipe/r3' },
       ]);
       expect(res.body.navigation.prev).toBeNull();
       expect(res.body.navigation.next).toBeNull();
@@ -1115,10 +1118,10 @@ describe('Recipes Router API', () => {
       const res = await createRequestMock(recipesRouter)().get('/api/recipes/r1');
       expect(res.status).toBe(200);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
-        { label: 'Recipes', url: '/recipes' },
-        { label: 'Dinner', url: '/recipes/dinner' },
-        { label: 'T', url: '/recipe/r1' },
+        { label: 'Kitchen', url: '/kitchen' },
+        { label: 'Recipes', url: '/kitchen/recipes' },
+        { label: 'Dinner', url: '/kitchen/recipes/dinner' },
+        { label: 'T', url: '/kitchen/recipe/r1' },
       ]);
     });
 
@@ -1765,9 +1768,9 @@ describe('Recipes Router API', () => {
         },
       ]);
       expect(res.body.breadcrumbs.items[0]).toEqual([
-        { label: 'Home', url: '/' },
-        { label: 'Recipes', url: '/recipes' },
-        { label: 'Recipe Schema Test', url: '/recipe/schema-slug' },
+        { label: 'Kitchen', url: '/kitchen' },
+        { label: 'Recipes', url: '/kitchen/recipes' },
+        { label: 'Recipe Schema Test', url: '/kitchen/recipe/schema-slug' },
       ]);
     });
 
@@ -1945,6 +1948,7 @@ describe('Recipes Router API', () => {
       expect(res.status).toBe(200);
       const body = res.body as unknown as { items: { label: string }[][] };
       expect(body.items).toBeDefined();
+      expect(body.items[0][0].label).toBe('Kitchen');
       expect(body.items[0][2].label).toBe('Dinner');
     });
 

@@ -13,7 +13,7 @@ RUN npm ci --ignore-scripts
 COPY . .
 
 # Build the application
-RUN npm run build kitchen
+RUN npm run build home
 
 # Run Stage
 FROM node:26-slim
@@ -45,4 +45,4 @@ USER nodejs
 EXPOSE 8080
 
 # Start the server
-CMD ["npm", "run", "serve:ssr:kitchen"]
+CMD ["npm", "run", "serve:ssr:home"]

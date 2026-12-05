@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [admin, kitchen, home]
+        app: [admin, home]
     steps:
     - uses: actions/checkout@v6
     - name: Use Node.js
@@ -91,7 +91,6 @@ jobs:
         restore-keys: |
           ${{ runner.os }}-node-
     - run: npm ci --ignore-scripts
-    - run: npm run build kitchen --if-present
     - run: npm run build admin --if-present
     - run: npm run build home --if-present
   Deploy-Preview:

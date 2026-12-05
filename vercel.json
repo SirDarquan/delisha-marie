@@ -1,4 +1,5 @@
 {
+  "devCommand": "vercel env pull --project delisha-marie --environment development --yes && ng serve home --port $PORT",
   "rewrites": [
     {
       "source": "/config",
@@ -8,7 +9,10 @@
       "source": "/kitchen/config",
       "destination": "/api/config"
     },
-
+    {
+      "source": "/sitemap(.*).xml",
+      "destination": "/api/sitemap"
+    },
     {
       "source": "/:prefix+/sitemap(.*).xml",
       "destination": "/api/sitemap"
@@ -30,24 +34,12 @@
       "destination": "/api/llms?full=true&path=/kitchen/llms-full.txt"
     },
     {
-      "source": "/kitchen/api/recipes/(.*)",
-      "destination": "/api/recipes?slug=$1"
-    },
-    {
       "source": "/api/recipes/(.*)",
       "destination": "/api/recipes?slug=$1"
     },
     {
-      "source": "/kitchen/api/pages/(.*)",
-      "destination": "/api/pages?slug=$1"
-    },
-    {
       "source": "/api/pages/(.*)",
       "destination": "/api/pages?slug=$1"
-    },
-    {
-      "source": "/kitchen/api/:path*",
-      "destination": "/api/:path*"
     },
     {
       "source": "/149e9513-01fa-4fb0-aad4-566afd725d1b/2d206a39-8ed7-437e-a3be-862e0f06eea3/a-4-a/c.js",
@@ -56,18 +48,6 @@
     {
       "source": "/149e9513-01fa-4fb0-aad4-566afd725d1b/2d206a39-8ed7-437e-a3be-862e0f06eea3/:path*",
       "destination": "https://api.vercel.com/bot-protection/v1/proxy/:path*"
-    },
-    {
-      "source": "/kitchen/(.*\\.[a-zA-Z0-9]+)",
-      "destination": "/kitchen/browser/$1"
-    },
-    {
-      "source": "/kitchen/",
-      "destination": "/api?path=/kitchen/"
-    },
-    {
-      "source": "/kitchen/:path*",
-      "destination": "/api?path=/kitchen/:path*"
     },
     {
       "source": "/(.*\\.[a-zA-Z0-9]+)",
@@ -98,7 +78,7 @@
       ]
     },
     {
-      "source": "/kitchen/manifest.webmanifest",
+      "source": "/manifest.webmanifest",
       "headers": [
         {
           "key": "Content-Type",

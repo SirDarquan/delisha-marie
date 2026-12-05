@@ -1,20 +1,27 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DOCUMENT,
   inject,
+  signal,
   ViewEncapsulation,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { getKitchenUrl } from '../../utils/navigation';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { MenuLink } from '@dm/library';
+import { filter } from 'rxjs';
+import { getSectionMenuLinks, matchSiteSection, SiteSectionConfig } from '../header/site-sections';
 
 @Component({
   selector: 'dm-footer',
   imports: [RouterLink],
   template: `
     <footer
-      class="footer-bar w-full py-4 md:py-6 px-8 md:px-16 lg:px-24 xl:px-32 border-t border-[var(--mat-sys-outline-variant)] bg-[var(--mat-sys-surface-container)] backdrop-blur-md text-[var(--mat-sys-on-surface-variant)]">
-      <div class="footer-links flex flex-row items-center gap-6 md:gap-8">
+      class="footer-bar w-full py-6 px-8 md:px-16 lg:px-24 xl:px-32 gap-6 border-t border-[var(--mat-sys-outline-variant)] bg-[var(--mat-sys-surface-container)] backdrop-blur-md text-[var(--mat-sys-on-surface-variant)]">
+      <div
+        class="footer-links flex flex-wrap items-center justify-center md:justify-start gap-x-6 gap-y-2">
         <a
           href="#"
           (click)="scrollToTop($event)"
@@ -22,20 +29,17 @@ import { getKitchenUrl } from '../../utils/navigation';
           ^ Back to the top
         </a>
         <a
-          routerLink="/about"
+          routerLink="/"
           class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
-          About
+          Home
         </a>
-        <a
-          routerLink="/contact"
-          class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
-          Contact
-        </a>
-        <a
-          [href]="kitchenUrl"
-          class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
-          Kitchen
-        </a>
+        @for (link of footerLinks(); track link.label) {
+          <a
+            [routerLink]="link.path"
+            class="text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] text-sm font-medium transition-colors no-underline">
+            {{ link.label }}
+          </a>
+        }
       </div>
 
       <div
@@ -72,9 +76,30 @@ import { getKitchenUrl } from '../../utils/navigation';
 })
 export class Footer {
   private readonly document = inject(DOCUMENT);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
 
   readonly year = new Date().getFullYear();
-  readonly kitchenUrl = getKitchenUrl();
+
+  readonly activeSection = signal<SiteSectionConfig | null>(
+    matchSiteSection(this.location.path() || this.router.url),
+  );
+
+  readonly footerLinks = computed<MenuLink[]>(() => {
+    const active = this.activeSection();
+    return [...getSectionMenuLinks(active), ...(active?.footerLinks ?? [])];
+  });
+
+  constructor() {
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        this.activeSection.set(matchSiteSection(this.router.url));
+      });
+  }
 
   scrollToTop(event: Event): void {
     event.preventDefault();

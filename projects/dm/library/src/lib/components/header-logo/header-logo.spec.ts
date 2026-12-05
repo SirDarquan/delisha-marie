@@ -71,4 +71,42 @@ describe('HeaderLogo', () => {
     expect(words[2].querySelector('.logo-letter-bold')?.textContent).toBe('K');
     expect(words[2].querySelector('.logo-letter-fade')?.textContent).toBe('itchen');
   });
+
+  it('should render split section logo anchor with its own routerLink and flip id', () => {
+    fixture.componentRef.setInput('words', ['Delisha', "Marie's"]);
+    fixture.componentRef.setInput('routerLink', '/');
+    fixture.componentRef.setInput('sectionWord', 'Kitchen');
+    fixture.componentRef.setInput('sectionRouterLink', '/kitchen');
+    fixture.componentRef.setInput('sectionFlipId', 'section-kitchen');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const anchors = compiled.querySelectorAll('a.logo-container');
+    expect(anchors).toHaveLength(2);
+
+    expect(anchors[0].getAttribute('href')).toBe('/');
+    expect(anchors[0].textContent).toContain('Delisha');
+    expect(anchors[0].textContent).toContain("Marie's");
+
+    expect(anchors[1].getAttribute('href')).toBe('/kitchen');
+    expect(anchors[1].getAttribute('data-flip-id')).toBe('section-kitchen');
+    expect(anchors[1].querySelector('.logo-letter-bold')?.textContent).toBe('K');
+    expect(anchors[1].querySelector('.logo-letter-fade')?.textContent).toBe('itchen');
+  });
+
+  it('should fall back sectionRouterLink to routerLink and ignore blank sectionWord', () => {
+    fixture.componentRef.setInput('words', ['Delisha', 'Marie']);
+    fixture.componentRef.setInput('routerLink', '/root');
+    fixture.componentRef.setInput('sectionWord', '   ');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelectorAll('a.logo-container')).toHaveLength(1);
+
+    fixture.componentRef.setInput('sectionWord', 'Kitchen');
+    fixture.detectChanges();
+    const anchors = compiled.querySelectorAll('a.logo-container');
+    expect(anchors).toHaveLength(2);
+    expect(anchors[1].getAttribute('href')).toBe('/root');
+  });
 });
