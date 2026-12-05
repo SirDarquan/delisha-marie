@@ -5,6 +5,7 @@ import {
   computed,
   DOCUMENT,
   inject,
+  input,
   signal,
   ViewEncapsulation,
 } from '@angular/core';
@@ -12,7 +13,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { MenuLink } from '@dm/library';
 import { filter } from 'rxjs';
-import { getSectionMenuLinks, matchSiteSection, SiteSectionConfig } from '../header/site-sections';
+import {
+  getSectionMenuLinks,
+  isComingSoonSnapshot,
+  matchSiteSection,
+  SiteSectionConfig,
+} from '../header/site-sections';
 
 @Component({
   selector: 'dm-footer',
@@ -80,10 +86,20 @@ export class Footer {
   private readonly location = inject(Location);
 
   readonly year = new Date().getFullYear();
+  readonly suppressSection = input(false);
 
-  readonly activeSection = signal<SiteSectionConfig | null>(
-    matchSiteSection(this.location.path() || this.router.url),
+  private resolveSection(url: string): SiteSectionConfig | null {
+    if (isComingSoonSnapshot(this.router.routerState.snapshot.root, url)) {
+      return null;
+    }
+    return matchSiteSection(url);
+  }
+
+  private readonly _activeSection = signal<SiteSectionConfig | null>(
+    this.resolveSection(this.location.path() || this.router.url),
   );
+
+  readonly activeSection = computed(() => (this.suppressSection() ? null : this._activeSection()));
 
   readonly footerLinks = computed<MenuLink[]>(() => {
     const active = this.activeSection();
@@ -97,7 +113,7 @@ export class Footer {
         takeUntilDestroyed(),
       )
       .subscribe(() => {
-        this.activeSection.set(matchSiteSection(this.router.url));
+        this._activeSection.set(this.resolveSection(this.router.url));
       });
   }
 

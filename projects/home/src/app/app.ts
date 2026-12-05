@@ -15,12 +15,14 @@ import { GtmPageViewService } from '@dm/library';
 import { filter } from 'rxjs';
 import { Footer } from './components/footer/footer';
 import { Header } from './components/header/header';
+import { isComingSoonSnapshot } from './components/header/site-sections';
 import { Newsletter } from './components/newsletter/newsletter';
 
 export interface InitialShellState {
   isPrintPage: boolean;
   hideChrome: boolean;
   isKitchenRoute: boolean;
+  isComingSoon?: boolean;
 }
 
 export const INITIAL_SHELL_STATE_KEY = makeStateKey<InitialShellState>('dm-initial-shell-state');
@@ -34,7 +36,7 @@ export const INITIAL_SHELL_STATE_KEY = makeStateKey<InitialShellState>('dm-initi
       [class.bg-white]="isPrintPage()"
       [class.bg-[var(--mat-sys-surface)]]="!isPrintPage()">
       @if (!hideChrome()) {
-        <dm-header class="sticky top-0 w-full shrink-0 z-50" />
+        <dm-header class="sticky top-0 w-full shrink-0 z-50" [suppressSection]="isComingSoon()" />
       }
       <main
         [class]="
@@ -48,10 +50,10 @@ export const INITIAL_SHELL_STATE_KEY = makeStateKey<InitialShellState>('dm-initi
         @if (isKitchenRoute()) {
           <div class="mt-16">
             <dm-newsletter />
-            <dm-footer class="w-full shrink-0 z-10" />
+            <dm-footer class="w-full shrink-0 z-10" [suppressSection]="isComingSoon()" />
           </div>
         } @else {
-          <dm-footer class="w-full shrink-0 mt-auto z-10" />
+          <dm-footer class="w-full shrink-0 mt-auto z-10" [suppressSection]="isComingSoon()" />
         }
       }
     </div>
@@ -74,6 +76,7 @@ export class App {
   readonly isPrintPage = signal(false);
   readonly hideChrome = signal(false);
   readonly isKitchenRoute = signal(false);
+  readonly isComingSoon = signal(false);
 
   constructor() {
     inject(GtmPageViewService);
@@ -83,6 +86,7 @@ export class App {
       this.isPrintPage.set(initialShellState.isPrintPage);
       this.hideChrome.set(initialShellState.hideChrome);
       this.isKitchenRoute.set(initialShellState.isKitchenRoute);
+      this.isComingSoon.set(initialShellState.isComingSoon ?? false);
     } else {
       this.updateRouteState(this.router.url);
     }
@@ -104,31 +108,24 @@ export class App {
     while (route.firstChild) {
       route = route.firstChild;
     }
-    const hasMatchedChild = route !== rootRoute;
     const isKitchen =
       url === '/kitchen' || url.startsWith('/kitchen/') || url.startsWith('/kitchen?');
+    const comingSoon = isComingSoonSnapshot(rootRoute, url);
 
-    let forcedComingSoon = false;
-    if (!hasMatchedChild && isKitchen) {
-      const queryPart = url.includes('?') ? url.split('?')[1] : '';
-      const fromUrl = new URLSearchParams(queryPart).get('allgood') === 'false';
-      const fromWindow =
-        typeof window !== 'undefined' &&
-        new URLSearchParams(window.location.search).get('allgood') === 'false';
-      forcedComingSoon = fromUrl || fromWindow;
-    }
-
-    const nextHideChrome = isPrint || route.data?.['hideChrome'] === true || forcedComingSoon;
+    const nextHideChrome = isPrint || route.data?.['hideChrome'] === true;
+    const nextIsKitchenRoute = isKitchen && !comingSoon;
 
     this.isPrintPage.set(isPrint);
     this.hideChrome.set(nextHideChrome);
-    this.isKitchenRoute.set(isKitchen);
+    this.isKitchenRoute.set(nextIsKitchenRoute);
+    this.isComingSoon.set(comingSoon);
 
     if (isPlatformServer(this.platformId)) {
       this.transferState.set(INITIAL_SHELL_STATE_KEY, {
         isPrintPage: isPrint,
         hideChrome: nextHideChrome,
-        isKitchenRoute: isKitchen,
+        isKitchenRoute: nextIsKitchenRoute,
+        isComingSoon: comingSoon,
       });
     }
   }

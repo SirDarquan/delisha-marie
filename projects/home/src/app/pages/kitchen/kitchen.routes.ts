@@ -202,11 +202,11 @@ export const kitchenComingSoonRoutes: Routes = [
   {
     path: '',
     loadComponent: () => import('./coming-soon/coming-soon').then((m) => m.ComingSoon),
-    data: { hideChrome: true, content: 'noindex,nofollow' },
+    data: { isComingSoon: true, content: 'noindex,nofollow' },
   },
   {
     path: '**',
     loadComponent: () => import('./coming-soon/coming-soon').then((m) => m.ComingSoon),
-    data: { hideChrome: true, content: 'noindex,nofollow' },
+    data: { isComingSoon: true, content: 'noindex,nofollow' },
   },
 ];

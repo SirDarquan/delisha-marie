@@ -36,58 +36,29 @@ export const COMING_SOON_TITLE = "Coming Soon | Delisha Marie's Kitchen";
   selector: 'dm-coming-soon',
   imports: [RouterLink],
   template: `
-    <div
-      class="min-h-screen min-h-[100dvh] flex flex-col justify-between bg-black text-white relative overflow-hidden font-sans select-none">
+    <section
+      class="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center relative overflow-hidden w-full text-[var(--mat-sys-on-surface)] font-sans select-none">
       <!-- Ambient background luxury glow -->
       <div
-        class="absolute -top-32 left-1/2 -translate-x-1/2 w-[550px] sm:w-[750px] h-[450px] bg-[#ffb952]/10 rounded-full blur-[140px] pointer-events-none"></div>
+        class="absolute -top-32 left-1/2 -translate-x-1/2 w-[550px] sm:w-[750px] h-[450px] bg-[var(--mat-sys-primary)]/10 rounded-full blur-[140px] pointer-events-none"></div>
 
-      <!-- Top Header / Navigation -->
-      <header
-        class="w-full h-20 px-6 sm:px-12 md:px-20 flex justify-between items-center z-10 border-b border-white/10 backdrop-blur-md bg-black/40">
-        <a routerLink="/kitchen" class="flex items-center no-underline cursor-pointer group">
-          <span
-            class="text-2xl font-bold tracking-tight text-[#ffb952] group-hover:scale-105 transition-transform"
-            >D</span
-          >
-          <span class="text-2xl font-light tracking-tight text-white mr-1.5">elisha</span>
-          <span
-            class="text-2xl font-bold tracking-tight text-[#ffb952] group-hover:scale-105 transition-transform"
-            >M</span
-          >
-          <span class="text-2xl font-light tracking-tight text-white mr-1.5">arie's</span>
-          <span
-            class="text-2xl font-bold tracking-tight text-[#ffb952] group-hover:scale-105 transition-transform"
-            >K</span
-          >
-          <span class="text-2xl font-light tracking-tight text-white">itchen</span>
-        </a>
-
-        <a
-          routerLink="/"
-          class="px-4 py-2 rounded-full border border-white/20 text-white/80 hover:text-white hover:border-[#ffb952] hover:bg-[#ffb952]/10 transition-all text-sm font-medium no-underline inline-flex items-center gap-1.5">
-          <span>&larr;</span>
-          <span>Return to Home</span>
-        </a>
-      </header>
-
-      <!-- Main Countdown Content -->
-      <main class="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center z-10">
+      <div class="relative z-10 flex flex-col items-center justify-center w-full">
         <!-- Status Badge -->
         <div
-          class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#ffb952]/15 border border-[#ffb952]/30 text-[#ffb952] text-xs font-semibold uppercase tracking-widest mb-6 animate-pulse">
-          <span class="w-2 h-2 rounded-full bg-[#ffb952]"></span>
+          class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[var(--mat-sys-primary)]/15 border border-[var(--mat-sys-primary)]/30 text-[var(--mat-sys-primary)] text-xs font-semibold uppercase tracking-widest mb-6 animate-pulse">
+          <span class="w-2 h-2 rounded-full bg-[var(--mat-sys-primary)]"></span>
           Grand Opening Countdown
         </div>
 
         <!-- Heading -->
         <h1
-          class="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white mb-4 max-w-3xl leading-tight">
-          The Kitchen is <br /><span class="text-[#ffb952]">Coming Soon</span>
+          class="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-[var(--mat-sys-on-surface)] mb-4 max-w-3xl leading-tight">
+          The Kitchen is <br /><span class="text-[var(--mat-sys-primary)]">Coming Soon</span>
         </h1>
 
         <!-- Subtitle -->
-        <p class="text-base sm:text-lg text-white/70 max-w-xl mx-auto mb-10 leading-relaxed">
+        <p
+          class="text-base sm:text-lg text-[var(--mat-sys-on-surface-variant)] max-w-xl mx-auto mb-10 leading-relaxed">
           We are crafting an elevated culinary collection with handcrafted recipes, pairing guides,
           and kitchen stories. Doors unlock January 6, 2027 at 10:00 AM.
         </p>
@@ -104,41 +75,49 @@ export const COMING_SOON_TITLE = "Coming Soon | Delisha Marie's Kitchen";
             class="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 max-w-2xl mx-auto w-full mb-10"
             aria-hidden="true">
             <div
-              class="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 shadow-2xl">
-              <span class="text-3xl sm:text-5xl font-black text-[#ffb952] tabular-nums font-mono">
+              class="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-[var(--mat-sys-surface-container)] backdrop-blur-md border border-[var(--mat-sys-outline-variant)] shadow-2xl">
+              <span
+                class="text-3xl sm:text-5xl font-black text-[var(--mat-sys-primary)] tabular-nums font-mono">
                 {{ formattedCountdown().days }}
               </span>
-              <span class="text-xs uppercase tracking-widest text-white/60 mt-1 font-semibold"
+              <span
+                class="text-xs uppercase tracking-widest text-[var(--mat-sys-on-surface-variant)] mt-1 font-semibold"
                 >Days</span
               >
             </div>
 
             <div
-              class="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 shadow-2xl">
-              <span class="text-3xl sm:text-5xl font-black text-[#ffb952] tabular-nums font-mono">
+              class="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-[var(--mat-sys-surface-container)] backdrop-blur-md border border-[var(--mat-sys-outline-variant)] shadow-2xl">
+              <span
+                class="text-3xl sm:text-5xl font-black text-[var(--mat-sys-primary)] tabular-nums font-mono">
                 {{ formattedCountdown().hours }}
               </span>
-              <span class="text-xs uppercase tracking-widest text-white/60 mt-1 font-semibold"
+              <span
+                class="text-xs uppercase tracking-widest text-[var(--mat-sys-on-surface-variant)] mt-1 font-semibold"
                 >Hours</span
               >
             </div>
 
             <div
-              class="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 shadow-2xl">
-              <span class="text-3xl sm:text-5xl font-black text-[#ffb952] tabular-nums font-mono">
+              class="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-[var(--mat-sys-surface-container)] backdrop-blur-md border border-[var(--mat-sys-outline-variant)] shadow-2xl">
+              <span
+                class="text-3xl sm:text-5xl font-black text-[var(--mat-sys-primary)] tabular-nums font-mono">
                 {{ formattedCountdown().minutes }}
               </span>
-              <span class="text-xs uppercase tracking-widest text-white/60 mt-1 font-semibold"
+              <span
+                class="text-xs uppercase tracking-widest text-[var(--mat-sys-on-surface-variant)] mt-1 font-semibold"
                 >Minutes</span
               >
             </div>
 
             <div
-              class="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-white/[0.04] backdrop-blur-md border border-white/10 shadow-2xl">
-              <span class="text-3xl sm:text-5xl font-black text-[#ffb952] tabular-nums font-mono">
+              class="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-[var(--mat-sys-surface-container)] backdrop-blur-md border border-[var(--mat-sys-outline-variant)] shadow-2xl">
+              <span
+                class="text-3xl sm:text-5xl font-black text-[var(--mat-sys-primary)] tabular-nums font-mono">
                 {{ formattedCountdown().seconds }}
               </span>
-              <span class="text-xs uppercase tracking-widest text-white/60 mt-1 font-semibold"
+              <span
+                class="text-xs uppercase tracking-widest text-[var(--mat-sys-on-surface-variant)] mt-1 font-semibold"
                 >Seconds</span
               >
             </div>
@@ -146,15 +125,15 @@ export const COMING_SOON_TITLE = "Coming Soon | Delisha Marie's Kitchen";
         } @else {
           <!-- Released State -->
           <div
-            class="p-6 rounded-2xl bg-[#ffb952]/15 border border-[#ffb952]/40 text-[#ffb952] max-w-md mx-auto mb-10">
+            class="p-6 rounded-2xl bg-[var(--mat-sys-primary)]/15 border border-[var(--mat-sys-primary)]/40 text-[var(--mat-sys-primary)] max-w-md mx-auto mb-10">
             <h2 class="text-xl font-bold mb-2">The Kitchen Doors Are Open!</h2>
-            <p class="text-white/80 text-sm mb-4">
+            <p class="text-[var(--mat-sys-on-surface-variant)] text-sm mb-4">
               The wait is over. Experience our full recipe library today.
             </p>
             <button
               type="button"
               (click)="reloadPage()"
-              class="px-6 py-2.5 rounded-full bg-[#ffb952] text-black font-semibold text-sm hover:bg-[#ffb952]/90 transition-colors cursor-pointer">
+              class="px-6 py-2.5 rounded-full bg-[var(--mat-sys-primary)] text-[var(--mat-sys-on-primary)] font-semibold text-sm hover:opacity-90 transition-opacity cursor-pointer">
               Enter Kitchen
             </button>
           </div>
@@ -163,17 +142,19 @@ export const COMING_SOON_TITLE = "Coming Soon | Delisha Marie's Kitchen";
         <!-- Secondary action link -->
         <a
           routerLink="/"
-          class="text-sm font-medium text-white/60 hover:text-[#ffb952] transition-colors underline underline-offset-4">
+          class="text-sm font-medium text-[var(--mat-sys-on-surface-variant)] hover:text-[var(--mat-sys-primary)] transition-colors underline underline-offset-4">
           Explore her stories on Delisha Marie Home &rarr;
         </a>
-      </main>
-
-      <!-- Footer -->
-      <footer
-        class="w-full py-6 px-6 text-center text-xs text-white/50 z-10 border-t border-white/10">
-        &copy; {{ currentYear }} Delisha Marie. All rights reserved.
-      </footer>
-    </div>
+      </div>
+    </section>
+  `,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      flex: 1 0 auto;
+      width: 100%;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -182,8 +163,6 @@ export class ComingSoon implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly document = inject(DOCUMENT);
   private readonly title = inject(Title);
-
-  readonly currentYear = new Date().getFullYear();
 
   private syncState: TimeSyncState = {
     initialServerTime: Date.now(),

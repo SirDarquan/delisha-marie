@@ -165,10 +165,11 @@ describe('App', () => {
       isPrintPage: false,
       hideChrome: true,
       isKitchenRoute: true,
+      isComingSoon: false,
     });
   });
 
-  it('should hide chrome on pure CSR initial /kitchen?allgood=false before child route matches', async () => {
+  it('should keep Home header/footer and suppress Kitchen chrome on /kitchen?allgood=false before child route matches', async () => {
     const router = TestBed.inject(Router);
     const urlSpy = vi.spyOn(router, 'url', 'get').mockReturnValue('/kitchen?allgood=false');
 
@@ -177,9 +178,13 @@ describe('App', () => {
     );
     fixture.detectChanges();
 
-    expect(component.isKitchenRoute()).toBe(true);
-    expect(component.hideChrome()).toBe(true);
-    expect((fixture.nativeElement as HTMLElement).querySelector('dm-header')).toBeFalsy();
+    expect(component.isComingSoon()).toBe(true);
+    expect(component.isKitchenRoute()).toBe(false);
+    expect(component.hideChrome()).toBe(false);
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('dm-header')).toBeTruthy();
+    expect(compiled.querySelector('dm-footer')).toBeTruthy();
+    expect(compiled.querySelector('dm-newsletter')).toBeFalsy();
 
     urlSpy.mockReturnValue('/kitchen');
     const originalLocation = window.location;
@@ -193,7 +198,9 @@ describe('App', () => {
       (router.events as Subject<Event>).next(new NavigationEnd(4, '/kitchen', '/kitchen'));
       fixture.detectChanges();
 
-      expect(component.hideChrome()).toBe(true);
+      expect(component.isComingSoon()).toBe(true);
+      expect(component.isKitchenRoute()).toBe(false);
+      expect(component.hideChrome()).toBe(false);
     } finally {
       Object.defineProperty(window, 'location', {
         value: originalLocation,

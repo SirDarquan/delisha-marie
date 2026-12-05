@@ -7,6 +7,7 @@ import {
   ElementRef,
   inject,
   Injector,
+  input,
   PLATFORM_ID,
   signal,
   ViewEncapsulation,
@@ -15,7 +16,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { HeaderLogo, HeaderNav, MenuLink } from '@dm/library';
-import { getSectionMenuLinks, matchSiteSection, SiteSectionConfig } from './site-sections';
+import {
+  getSectionMenuLinks,
+  isComingSoonSnapshot,
+  matchSiteSection,
+  SiteSectionConfig,
+} from './site-sections';
 
 interface PendingFlip {
   flipId: string;
@@ -59,9 +65,20 @@ export class Header {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly injector = inject(Injector);
 
-  readonly activeSection = signal<SiteSectionConfig | null>(
-    matchSiteSection(this.location.path() || this.router.url),
+  readonly suppressSection = input(false);
+
+  private resolveSection(url: string): SiteSectionConfig | null {
+    if (isComingSoonSnapshot(this.router.routerState.snapshot.root, url)) {
+      return null;
+    }
+    return matchSiteSection(url);
+  }
+
+  private readonly _activeSection = signal<SiteSectionConfig | null>(
+    this.resolveSection(this.location.path() || this.router.url),
   );
+
+  readonly activeSection = computed(() => (this.suppressSection() ? null : this._activeSection()));
 
   readonly logoWords = computed(() => [
     'Delisha',
@@ -129,7 +146,14 @@ export class Header {
   }
 
   private handleNavigationEnd(url: string): void {
-    this.activeSection.set(matchSiteSection(url));
+    const prevSection = this.activeSection();
+    const nextSection = this.resolveSection(url);
+    this._activeSection.set(nextSection);
+
+    if (prevSection?.id === this.activeSection()?.id) {
+      this.pendingFlip = null;
+      return;
+    }
 
     if (!this.pendingFlip || !isPlatformBrowser(this.platformId)) {
       return;
