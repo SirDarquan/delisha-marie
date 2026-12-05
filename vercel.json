@@ -55,11 +55,11 @@
     },
     {
       "source": "/",
-      "destination": "/api?path=/"
+      "destination": "/api/index?path=/"
     },
     {
       "source": "/:path*",
-      "destination": "/api?path=/:path*"
+      "destination": "/api/index?path=/:path*"
     }
   ],
   "functions": {
