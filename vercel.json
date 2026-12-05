@@ -1,4 +1,6 @@
 {
+  "buildCommand": "npx ng build home && rm -rf vercel-public && mkdir -p vercel-public/home && cp -r dist/home/browser vercel-public/home/browser",
+  "outputDirectory": "vercel-public",
   "devCommand": "vercel env pull --project delisha-marie --environment development --yes && ng serve home --port $PORT",
   "rewrites": [
     {
