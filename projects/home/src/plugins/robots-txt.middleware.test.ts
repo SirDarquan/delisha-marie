@@ -37,4 +37,14 @@ describe('robotsTxtMiddleware', () => {
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/plain; charset=utf-8');
     expect(res.end).toHaveBeenCalledWith(expect.stringContaining('User-agent:'));
   });
+
+  it('should call next() for /kitchen/robots.txt since robots.txt only lives at root', () => {
+    const req = { url: '/kitchen/robots.txt' } as unknown as IncomingMessage;
+    const res = { setHeader: vi.fn(), end: vi.fn() } as unknown as ServerResponse;
+    const next = vi.fn();
+
+    robotsTxtMiddleware(req, res, next);
+    expect(next).toHaveBeenCalledOnce();
+    expect(res.end).not.toHaveBeenCalled();
+  });
 });
