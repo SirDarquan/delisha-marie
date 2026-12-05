@@ -11,13 +11,14 @@ vi.mock('@supabase/supabase-js', () => ({
   })),
 }));
 
-import { createRequestMock } from './test-utils';
 import sitemapRouter, {
+  DEFAULT_RECIPES_PER_SITEMAP,
+  ensureSectionPrefix,
   getRecipesPerSitemap,
   MAX_RECIPES_PER_SITEMAP,
-  DEFAULT_RECIPES_PER_SITEMAP,
 } from './sitemap';
 import { resetSupabaseClient } from './supabase';
+import { createRequestMock } from './test-utils';
 
 describe('sitemap', () => {
   const app = null;
@@ -26,6 +27,15 @@ describe('sitemap', () => {
   const mockEq = vi.fn();
   const mockLte = vi.fn();
   const originalEnv = process.env;
+
+  const mockPagesData = [
+    { slug: 'home:about', updated_at: '2026-08-01T10:00:00.000Z' },
+    { slug: 'home:story', updated_at: '2026-08-10T10:00:00.000Z' },
+    { slug: 'kitchen:faq', updated_at: '2026-08-02T10:00:00.000Z' },
+    { slug: 'kitchen:about', updated_at: '2026-08-15T10:00:00.000Z' },
+    { slug: 'baking-guide', updated_at: null },
+    { slug: 'thank-you', updated_at: null },
+  ];
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -41,6 +51,12 @@ describe('sitemap', () => {
     request = createRequestMock(sitemapRouter);
 
     mockFrom.mockImplementation((table: string) => {
+      if (table === 'pages') {
+        return {
+          select: vi.fn().mockResolvedValue({ data: mockPagesData, error: null }),
+        };
+      }
+
       const createBuilder = () => {
         let theBestFilter = false;
         const builder: Record<string, unknown> = {
@@ -121,8 +137,8 @@ describe('sitemap', () => {
     resetSupabaseClient();
   });
 
-  describe('GET /sitemap.xml', () => {
-    it('should return master sitemap index XML', async () => {
+  describe('Home section sitemaps (/sitemap.xml, /sitemap-pages.xml)', () => {
+    it('should return Home urlset directly at /sitemap.xml without any /kitchen URLs', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
       const res = await request(app).get('/sitemap.xml');
@@ -130,63 +146,142 @@ describe('sitemap', () => {
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('application/xml');
       expect(res.headers['cache-control']).toContain('public, max-age=3600');
+      expect(res.text).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+      expect(res.text).toContain('<loc>https://custom-domain.com/</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/about</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/contact</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/story</loc>');
+      expect(res.text).toContain('<lastmod>2026-08-10</lastmod>');
+      expect(res.text).not.toContain('/kitchen');
+      expect(res.text).not.toContain('thank-you');
+    });
+
+    it('should also return Home urlset at /sitemap-pages.xml', async () => {
+      process.env['VERCEL_ENV'] = 'production';
+      process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
+      const res = await request(app).get('/sitemap-pages.xml');
+
+      expect(res.status).toBe(200);
+      expect(res.text).toContain('<loc>https://custom-domain.com/</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/about</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/contact</loc>');
+      expect(res.text).not.toContain('/kitchen');
+    });
+
+    it('should deduplicate duplicate dynamic slugs and gracefully handle pages DB failure', async () => {
+      mockFrom.mockImplementationOnce(() => ({
+        select: vi.fn().mockResolvedValue({
+          data: [
+            { slug: 'home:story', updated_at: null },
+            { slug: 'home:story', updated_at: '2026-09-01T00:00:00Z' },
+            { slug: 'home:home', updated_at: null },
+            { slug: null, updated_at: null },
+          ],
+          error: null,
+        }),
+      }));
+
+      process.env['VERCEL_ENV'] = 'production';
+      process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
+      const resDedup = await request(app).get('/sitemap.xml');
+      expect(resDedup.status).toBe(200);
+      expect(resDedup.text.match(/https:\/\/custom-domain\.com\/story/g)).toHaveLength(1);
+      expect(resDedup.text).not.toContain('https://custom-domain.com/home<');
+
+      mockFrom.mockImplementationOnce(() => ({
+        select: vi.fn().mockRejectedValue(new Error('Pages query failed')),
+      }));
+      const resErr = await request(app).get('/sitemap.xml');
+      expect(resErr.status).toBe(200);
+      expect(resErr.text).toContain('<loc>https://custom-domain.com/</loc>');
+      expect(resErr.text).toContain('<loc>https://custom-domain.com/about</loc>');
+      expect(resErr.text).toContain('<loc>https://custom-domain.com/contact</loc>');
+    });
+
+    it('should return 404 for /sitemap-categories.xml and /sitemap-recipes.xml at root', async () => {
+      const catRes = await request(app).get('/sitemap-categories.xml');
+      expect(catRes.status).toBe(404);
+
+      const recipeRes = await request(app).get('/sitemap-recipes.xml');
+      expect(recipeRes.status).toBe(404);
+    });
+  });
+
+  describe('GET /kitchen/sitemap.xml', () => {
+    it('should return Kitchen master sitemap index XML', async () => {
+      process.env['VERCEL_ENV'] = 'production';
+      process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
+      const res = await request(app).get('/kitchen/sitemap.xml');
+
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toContain('application/xml');
+      expect(res.headers['cache-control']).toContain('public, max-age=3600');
       expect(res.text).toContain(
         '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
       );
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-pages.xml</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-categories.xml</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-recipes.xml</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/sitemap-pages.xml</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-categories.xml</loc>',
+      );
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes.xml</loc>',
+      );
     });
 
     it('should use VERCEL_PROJECT_PRODUCTION_URL in production', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'vercel-app.com';
-      const res = await request(app).get('/sitemap.xml');
-      expect(res.text).toContain('<loc>https://vercel-app.com/sitemap-pages.xml</loc>');
+      const res = await request(app).get('/kitchen/sitemap.xml');
+      expect(res.text).toContain('<loc>https://vercel-app.com/kitchen/sitemap-pages.xml</loc>');
     });
 
     it('should use VERCEL_URL in preview', async () => {
       process.env['VERCEL_ENV'] = 'preview';
       process.env['VERCEL_URL'] = 'preview-app.vercel.app';
-      const res = await request(app).get('/sitemap.xml');
-      expect(res.text).toContain('<loc>https://preview-app.vercel.app/sitemap-pages.xml</loc>');
+      const res = await request(app).get('/kitchen/sitemap.xml');
+      expect(res.text).toContain(
+        '<loc>https://preview-app.vercel.app/kitchen/sitemap-pages.xml</loc>',
+      );
     });
 
     it('should use http://localhost:4200 when VERCEL_ENV is not set (local)', async () => {
       delete process.env['VERCEL_ENV'];
       delete process.env['VERCEL_PROJECT_PRODUCTION_URL'];
       delete process.env['VERCEL_URL'];
-      const res = await request(app).get('/sitemap.xml');
-      expect(res.text).toContain('<loc>http://localhost:4200/sitemap-pages.xml</loc>');
+      const res = await request(app).get('/kitchen/sitemap.xml');
+      expect(res.text).toContain('<loc>http://localhost:4200/kitchen/sitemap-pages.xml</loc>');
     });
   });
 
-  describe('GET /sitemap-pages.xml', () => {
-    it('should return static pages XML with change frequencies and priorities', async () => {
+  describe('GET /kitchen/sitemap-pages.xml', () => {
+    it('should return Kitchen-only pages XML without root Home/About/Contact', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      const res = await request(app).get('/sitemap-pages.xml');
+      const res = await request(app).get('/kitchen/sitemap-pages.xml');
 
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('application/xml');
-      expect(res.text).toContain('<loc>https://custom-domain.com/</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/about</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/contact</loc>');
       expect(res.text).toContain('<loc>https://custom-domain.com/kitchen</loc>');
       expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/recipe-index</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/kitchen/search</loc>');
       expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/faq</loc>');
       expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/privacy-policy</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/about</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/baking-guide</loc>');
+      expect(res.text).not.toContain('<loc>https://custom-domain.com/</loc>');
+      expect(res.text).not.toContain('<loc>https://custom-domain.com/about</loc>');
+      expect(res.text).not.toContain('<loc>https://custom-domain.com/contact</loc>');
+      expect(res.text).not.toContain('<loc>https://custom-domain.com/story</loc>');
+      expect(res.text).not.toContain('search');
       expect(res.text).toContain('<changefreq>monthly</changefreq>');
       expect(res.text).toContain('<changefreq>yearly</changefreq>');
     });
   });
 
-  describe('GET /sitemap-categories.xml', () => {
+  describe('GET /kitchen/sitemap-categories.xml', () => {
     it('should return category hub and child pages XML for populated taxonomies', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      const res = await request(app).get('/sitemap-categories.xml');
+      const res = await request(app).get('/kitchen/sitemap-categories.xml');
 
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('application/xml');
@@ -226,7 +321,7 @@ describe('sitemap', () => {
 
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      const res = await request(app).get('/sitemap-categories.xml');
+      const res = await request(app).get('/kitchen/sitemap-categories.xml');
 
       expect(res.status).toBe(200);
       expect(res.text).not.toContain('<loc>https://custom-domain.com/kitchen/recipes</loc>');
@@ -251,7 +346,7 @@ describe('sitemap', () => {
 
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      const res = await request(app).get('/sitemap-categories.xml');
+      const res = await request(app).get('/kitchen/sitemap-categories.xml');
 
       expect(res.status).toBe(200);
       expect(res.text).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
@@ -259,7 +354,7 @@ describe('sitemap', () => {
     });
   });
 
-  describe('GET /sitemap-recipes.xml', () => {
+  describe('GET /kitchen/sitemap-recipes.xml', () => {
     it('should return dynamic recipe URLs with image tags and escaped XML', async () => {
       mockLte.mockResolvedValueOnce({
         data: [
@@ -288,7 +383,7 @@ describe('sitemap', () => {
 
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      const res = await request(app).get('/sitemap-recipes.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes.xml');
 
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('application/xml');
@@ -316,7 +411,7 @@ describe('sitemap', () => {
       });
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      const res = await request(app).get('/sitemap-recipes.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes.xml');
       expect(res.text).toContain(
         '<loc>https://custom-domain.com/kitchen/recipe/weird-slug-&lt;&gt;&quot;&apos;&amp;</loc>',
       );
@@ -330,7 +425,7 @@ describe('sitemap', () => {
 
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      const res = await request(app).get('/sitemap-recipes.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes.xml');
 
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('application/xml');
@@ -342,7 +437,7 @@ describe('sitemap', () => {
 
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      const res = await request(app).get('/sitemap-recipes.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes.xml');
 
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('application/xml');
@@ -355,13 +450,13 @@ describe('sitemap', () => {
         error: null,
       });
 
-      const res = await request(app).get('/sitemap-recipes.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes.xml');
       expect(res.text).not.toContain('<loc>');
     });
 
     it('should throw an error if OPTIMIZE_IMAGE is not set', async () => {
       delete process.env['OPTIMIZE_IMAGE'];
-      await expect(request(app).get('/sitemap-recipes.xml')).rejects.toThrow(
+      await expect(request(app).get('/kitchen/sitemap-recipes.xml')).rejects.toThrow(
         'OPTIMIZE_IMAGE is required',
       );
     });
@@ -370,7 +465,7 @@ describe('sitemap', () => {
       process.env['OPTIMIZE_IMAGE'] = 'https://ik.imagekit.io/delishamarie';
       mockLte.mockRejectedValueOnce(new Error('OPTIMIZE_IMAGE is required'));
 
-      await expect(request(app).get('/sitemap-recipes.xml')).rejects.toThrow(
+      await expect(request(app).get('/kitchen/sitemap-recipes.xml')).rejects.toThrow(
         'OPTIMIZE_IMAGE is required',
       );
     });
@@ -391,7 +486,7 @@ describe('sitemap', () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
       process.env['OPTIMIZE_IMAGE'] = 'https://ik.imagekit.io/delishamarie';
-      const res = await request(app).get('/sitemap-recipes.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes.xml');
 
       expect(res.status).toBe(200);
       expect(res.text).toContain(
@@ -400,56 +495,13 @@ describe('sitemap', () => {
     });
   });
 
-  describe('dynamic prefix and rewrite support', () => {
-    it('should support /kitchen prefix on master sitemap', async () => {
-      process.env['VERCEL_ENV'] = 'production';
-      process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      const res = await request(app).get('/kitchen/sitemap.xml');
-
-      expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/sitemap-pages.xml</loc>');
-      expect(res.text).toContain(
-        '<loc>https://custom-domain.com/kitchen/sitemap-categories.xml</loc>',
-      );
-      expect(res.text).toContain(
-        '<loc>https://custom-domain.com/kitchen/sitemap-recipes.xml</loc>',
-      );
-    });
-
-    it('should support arbitrary prefix on master sitemap', async () => {
+  describe('section prefix and rewrite validation', () => {
+    it('should return 404 for unregistered prefix on master sitemap', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
       const res = await request(app).get('/blog/v2/sitemap.xml');
 
-      expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/blog/v2/sitemap-pages.xml</loc>');
-    });
-
-    it('should support /kitchen prefix on recipes sitemap', async () => {
-      mockLte.mockResolvedValueOnce({
-        data: [
-          {
-            slug: 'chocolate-cake',
-            title: 'Chocolate Cake',
-            image: '/cake.jpg',
-            updated_at: '2026-08-01T12:00:00.000Z',
-          },
-        ],
-        error: null,
-      });
-
-      process.env['VERCEL_ENV'] = 'production';
-      process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      process.env['OPTIMIZE_IMAGE'] = 'https://ik.imagekit.io/delishamarie';
-      const res = await request(app).get('/kitchen/sitemap-recipes.xml');
-
-      expect(res.status).toBe(200);
-      expect(res.text).toContain(
-        '<loc>https://custom-domain.com/kitchen/recipe/chocolate-cake</loc>',
-      );
-      expect(res.text).toContain(
-        '<image:loc>https://ik.imagekit.io/delishamarie/cake.jpg</image:loc>',
-      );
+      expect(res.status).toBe(404);
     });
 
     it('should support rewrite via query param ?path=', async () => {
@@ -479,9 +531,9 @@ describe('sitemap', () => {
   it('should trim trailing slash from VERCEL_PROJECT_PRODUCTION_URL', async () => {
     process.env['VERCEL_ENV'] = 'production';
     process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'https://custom-domain.com/';
-    const res = await request(app).get('/sitemap.xml');
+    const res = await request(app).get('/kitchen/sitemap.xml');
     expect(res.status).toBe(200);
-    expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-pages.xml</loc>');
+    expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/sitemap-pages.xml</loc>');
   });
 
   it('should use http://localhost:4200 when VERCEL_ENV is not set', async () => {
@@ -490,7 +542,7 @@ describe('sitemap', () => {
     delete process.env['VERCEL_URL'];
     const res = await request(app).get('/sitemap.xml');
     expect(res.status).toBe(200);
-    expect(res.text).toContain('<loc>http://localhost:4200/sitemap-pages.xml</loc>');
+    expect(res.text).toContain('<loc>http://localhost:4200/about</loc>');
   });
 
   describe('scalable recipe pagination and limits', () => {
@@ -513,47 +565,63 @@ describe('sitemap', () => {
       expect(getRecipesPerSitemap()).toBe(DEFAULT_RECIPES_PER_SITEMAP);
     });
 
-    it('should dynamically list multiple recipe chunks in master sitemap when count exceeds limit', async () => {
+    it('should dynamically list multiple recipe chunks in Kitchen master sitemap when count exceeds limit', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
       process.env['RECIPES_PER_SITEMAP'] = '1000';
       mockLte.mockResolvedValueOnce({ count: 2500, data: [], error: null });
 
-      const res = await request(app).get('/sitemap.xml');
+      const res = await request(app).get('/kitchen/sitemap.xml');
 
       expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-recipes.xml</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-recipes-2.xml</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-recipes-3.xml</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/sitemap-recipes-1.xml</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/sitemap-recipes-4.xml</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes.xml</loc>',
+      );
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes-2.xml</loc>',
+      );
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes-3.xml</loc>',
+      );
+      expect(res.text).not.toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes-1.xml</loc>',
+      );
+      expect(res.text).not.toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes-4.xml</loc>',
+      );
     });
 
-    it('should list single sitemap-recipes.xml in master sitemap when count is within limit', async () => {
+    it('should list single sitemap-recipes.xml in Kitchen master sitemap when count is within limit', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
       process.env['RECIPES_PER_SITEMAP'] = '1000';
       mockLte.mockResolvedValueOnce({ count: 500, data: [], error: null });
 
-      const res = await request(app).get('/sitemap.xml');
+      const res = await request(app).get('/kitchen/sitemap.xml');
 
       expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-recipes.xml</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/sitemap-recipes-2.xml</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes.xml</loc>',
+      );
+      expect(res.text).not.toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes-2.xml</loc>',
+      );
     });
 
-    it('should handle master sitemap count error gracefully', async () => {
+    it('should handle Kitchen master sitemap count error gracefully', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
       mockLte.mockRejectedValueOnce(new Error('Count query failure'));
 
-      const res = await request(app).get('/sitemap.xml');
+      const res = await request(app).get('/kitchen/sitemap.xml');
 
       expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-recipes.xml</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes.xml</loc>',
+      );
     });
 
-    it('should support requesting /sitemap-recipes.xml as page 1 and /sitemap-recipes-2.xml as page 2', async () => {
+    it('should support requesting /kitchen/sitemap-recipes.xml as page 1 and /kitchen/sitemap-recipes-2.xml as page 2', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
       process.env['RECIPES_PER_SITEMAP'] = '2';
@@ -568,7 +636,7 @@ describe('sitemap', () => {
         error: null,
       });
 
-      const resPage1 = await request(app).get('/sitemap-recipes.xml');
+      const resPage1 = await request(app).get('/kitchen/sitemap-recipes.xml');
       expect(resPage1.status).toBe(200);
       expect(resPage1.text).toContain(
         '<loc>https://custom-domain.com/kitchen/recipe/recipe-1</loc>',
@@ -590,7 +658,7 @@ describe('sitemap', () => {
         error: null,
       });
 
-      const resPage2 = await request(app).get('/sitemap-recipes-2.xml');
+      const resPage2 = await request(app).get('/kitchen/sitemap-recipes-2.xml');
       expect(resPage2.status).toBe(200);
       expect(resPage2.text).toContain(
         '<loc>https://custom-domain.com/kitchen/recipe/recipe-3</loc>',
@@ -603,8 +671,8 @@ describe('sitemap', () => {
       );
     });
 
-    it('should return 404 for /sitemap-recipes-1.xml because numbering starts on 2', async () => {
-      const res1 = await request(app).get('/sitemap-recipes-1.xml');
+    it('should return 404 for /kitchen/sitemap-recipes-1.xml because numbering starts on 2', async () => {
+      const res1 = await request(app).get('/kitchen/sitemap-recipes-1.xml');
       expect(res1.status).toBe(404);
     });
 
@@ -618,16 +686,16 @@ describe('sitemap', () => {
         error: null,
       });
 
-      const res = await request(app).get('/sitemap-recipes.xml?page=2');
+      const res = await request(app).get('/kitchen/sitemap-recipes.xml?page=2');
       expect(res.status).toBe(200);
       expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/recipe/recipe-3</loc>');
     });
 
     it('should return 404 for invalid page number like 0 or negative', async () => {
-      const res0 = await request(app).get('/sitemap-recipes-0.xml');
+      const res0 = await request(app).get('/kitchen/sitemap-recipes-0.xml');
       expect(res0.status).toBe(404);
 
-      const resInvalid = await request(app).get('/sitemap-recipes.xml?page=-1');
+      const resInvalid = await request(app).get('/kitchen/sitemap-recipes.xml?page=-1');
       expect(resInvalid.status).toBe(404);
     });
 
@@ -645,7 +713,7 @@ describe('sitemap', () => {
         order: mockOrderDate,
       });
 
-      const res = await request(app).get('/sitemap-recipes-2.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes-2.xml');
       expect(res.status).toBe(200);
       expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/recipe/ranged-cake</loc>');
       expect(mockOrderDate).toHaveBeenCalledWith('created_at', { ascending: false });
@@ -661,24 +729,11 @@ describe('sitemap', () => {
         error: null,
       });
 
-      const res = await request(app).get('/sitemap-recipes-99.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes-99.xml');
       expect(res.status).toBe(404);
     });
 
-    it('should support kitchen prefix with paginated chunks', async () => {
-      process.env['VERCEL_ENV'] = 'production';
-      process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      mockLte.mockResolvedValueOnce({
-        data: [{ slug: 'kitchen-pie' }],
-        error: null,
-      });
-
-      const res = await request(app).get('/kitchen/sitemap-recipes-2.xml');
-      expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/recipe/kitchen-pie</loc>');
-    });
-
-    it('should support page 10 and beyond when requesting /sitemap-recipes-10.xml', async () => {
+    it('should support page 10 and beyond when requesting /kitchen/sitemap-recipes-10.xml', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
       const mockRange = vi.fn().mockResolvedValue({
@@ -692,40 +747,58 @@ describe('sitemap', () => {
         order: mockOrderDate,
       });
 
-      const res = await request(app).get('/sitemap-recipes-10.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes-10.xml');
       expect(res.status).toBe(200);
       expect(mockRange).toHaveBeenCalledWith(9000, 9999);
     });
 
-    it('should list all chunks in master sitemap when there are 10 or more pages', async () => {
+    it('should list all chunks in Kitchen master sitemap when there are 10 or more pages', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
       process.env['RECIPES_PER_SITEMAP'] = '1000';
       mockLte.mockResolvedValueOnce({ count: 12000, data: [], error: null });
 
-      const res = await request(app).get('/sitemap.xml');
+      const res = await request(app).get('/kitchen/sitemap.xml');
 
       expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-recipes.xml</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-recipes-2.xml</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-recipes-9.xml</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-recipes-10.xml</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-recipes-11.xml</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-recipes-12.xml</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/sitemap-recipes-13.xml</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes.xml</loc>',
+      );
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes-2.xml</loc>',
+      );
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes-9.xml</loc>',
+      );
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes-10.xml</loc>',
+      );
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes-11.xml</loc>',
+      );
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes-12.xml</loc>',
+      );
+      expect(res.text).not.toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes-13.xml</loc>',
+      );
     });
 
-    it('should omit sitemap-recipes.xml in master sitemap when recipe count is 0', async () => {
+    it('should omit sitemap-recipes.xml in Kitchen master sitemap when recipe count is 0', async () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
       mockLte.mockResolvedValueOnce({ count: 0, data: [], error: null });
 
-      const res = await request(app).get('/sitemap.xml');
+      const res = await request(app).get('/kitchen/sitemap.xml');
 
       expect(res.status).toBe(200);
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-pages.xml</loc>');
-      expect(res.text).toContain('<loc>https://custom-domain.com/sitemap-categories.xml</loc>');
-      expect(res.text).not.toContain('<loc>https://custom-domain.com/sitemap-recipes.xml</loc>');
+      expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/sitemap-pages.xml</loc>');
+      expect(res.text).toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-categories.xml</loc>',
+      );
+      expect(res.text).not.toContain(
+        '<loc>https://custom-domain.com/kitchen/sitemap-recipes.xml</loc>',
+      );
     });
 
     it('should handle items with empty, unprefixed, or already-prefixed slugs/urls in taxonomies', async () => {
@@ -760,7 +833,7 @@ describe('sitemap', () => {
 
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      const res = await request(app).get('/sitemap-categories.xml');
+      const res = await request(app).get('/kitchen/sitemap-categories.xml');
 
       expect(res.status).toBe(200);
       expect(res.text).toContain('<loc>https://custom-domain.com/kitchen/dinner</loc>');
@@ -774,7 +847,7 @@ describe('sitemap', () => {
 
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
-      const res = await request(app).get('/sitemap-recipes-2.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes-2.xml');
       expect(res.status).toBe(404);
     });
 
@@ -792,7 +865,7 @@ describe('sitemap', () => {
         order: mockOrderDate,
       });
 
-      const res = await request(app).get('/sitemap-recipes-2.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes-2.xml');
       expect(res.status).toBe(200);
       expect(res.text).toContain(
         '<loc>https://custom-domain.com/kitchen/recipe/single-order-cake</loc>',
@@ -815,7 +888,7 @@ describe('sitemap', () => {
       process.env['VERCEL_ENV'] = 'production';
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'custom-domain.com';
       process.env['OPTIMIZE_IMAGE'] = 'https://ik.imagekit.io/delishamarie';
-      const res = await request(app).get('/sitemap-recipes.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes.xml');
       expect(res.status).toBe(200);
       expect(res.text).toContain(
         '<image:loc>https://ik.imagekit.io/delishamarie/images/relative-cake.jpg</image:loc>',
@@ -834,11 +907,19 @@ describe('sitemap', () => {
         }),
       });
 
-      const res = await request(app).get('/sitemap-recipes-2.xml');
+      const res = await request(app).get('/kitchen/sitemap-recipes-2.xml');
       expect(res.status).toBe(200);
       expect(res.text).toContain(
         '<loc>https://custom-domain.com/kitchen/recipe/no-range-cake</loc>',
       );
+    });
+
+    it('should normalize URL prefixes in ensureSectionPrefix', () => {
+      expect(ensureSectionPrefix('about', '')).toBe('/about');
+      expect(ensureSectionPrefix('/about', '')).toBe('/about');
+      expect(ensureSectionPrefix('recipes', '/kitchen')).toBe('/kitchen/recipes');
+      expect(ensureSectionPrefix('/kitchen', '/kitchen')).toBe('/kitchen');
+      expect(ensureSectionPrefix('/kitchen/dinner', '/kitchen')).toBe('/kitchen/dinner');
     });
   });
 });
