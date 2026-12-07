@@ -211,13 +211,25 @@ function toStringContent(input: unknown): string {
   return String(input);
 }
 
+const MATERIAL_ICON_CLASS_REGEX = /\bmaterial-(?:icons|symbols)(?:-[a-z-]+)?\b/i;
+
+function stripMaterialIcons(input: string): string {
+  return input
+    .replace(/<mat-icon\b[^>]*>[^<]*<\/mat-icon>/gi, '')
+    .replace(/<(span|i|em|div)\b([^>]*)>[^<]*<\/\1>/gi, (full, _tag: string, attrs: string) => {
+      const classMatch = /\bclass=(?:"([^"]*)"|'([^']*)')/i.exec(attrs);
+      const classValue = classMatch?.[1] ?? classMatch?.[2] ?? '';
+      return MATERIAL_ICON_CLASS_REGEX.test(classValue) ? '' : full;
+    });
+}
+
 export function htmlToMarkdown(html?: unknown): string {
   if (html === null || html === undefined) return '';
 
   const text = toStringContent(html);
   if (!text.trim()) return '';
 
-  const converted = text
+  const converted = stripMaterialIcons(text)
     // Headings: <h1>Header</h1> -> # Header
     .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, level, content) => {
       const hashes = '#'.repeat(Number(level));
@@ -227,16 +239,16 @@ export function htmlToMarkdown(html?: unknown): string {
     .replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (full, attrs: string, inner: string) => {
       const hrefMatch = /\bhref=(?:"([^"]*)"|'([^']*)')/i.exec(attrs);
       const href = hrefMatch?.[1] ?? hrefMatch?.[2];
-      return href !== undefined ? `[${inner}](${href})` : full;
+      return href !== undefined ? `[${inner.trim()}](${href})` : full;
     })
     // Bold / Strong
     .replace(/<(strong|b)[^>]*>([\s\S]*?)<\/\1>/gi, '**$2**')
     // Italics / Em
     .replace(/<(em|i)[^>]*>([\s\S]*?)<\/\1>/gi, '*$2*')
     // List items: <li>item</li> -> - item
-    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, '- $1\n')
+    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_, content: string) => `- ${content.trim()}\n`)
     // Paragraphs: <p>...</p> -> ...\n\n
-    .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, '$1\n\n')
+    .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, (_, content: string) => `${content.trim()}\n\n`)
     // Line breaks
     .replace(/<br\s*\/?>/gi, '\n');
 
