@@ -129,7 +129,6 @@ export class DynamicPage {
 
   // Tailwind safelist for dynamic database page HTML:
   // grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-2 gap-3 gap-6 gap-12 p-6 p-8 md:p-12 rounded-xl rounded-2xl rounded-3xl rounded-full bg-[var(--mat-sys-surface-container)] bg-[var(--mat-sys-surface-container-high)] bg-gradient-to-r from-[var(--mat-sys-surface-container)] to-[var(--mat-sys-surface-container-high)] border border-[var(--mat-sys-outline-variant)] border-[var(--mat-sys-outline-variant)]/40 text-[var(--mat-sys-primary)] text-[var(--mat-sys-tertiary)] text-[var(--mat-sys-on-surface)] text-[var(--mat-sys-on-surface-variant)] !bg-[var(--mat-sys-primary)] !text-black !font-semibold !px-8 !py-4 !py-6 !text-base !text-3xl shadow-xl shadow-2xl backdrop-blur-md sm:flex-row sm:text-left no-underline space-y-4 space-y-6
-  readonly kitchenUrl = '/kitchen';
   protected readonly showSidebar = computed(() => this._data()?.['showSidebar'] === true);
   protected readonly namespace = computed(
     () => (this._data()?.['namespace'] as 'home' | 'kitchen' | undefined) ?? 'home',
@@ -161,19 +160,14 @@ export class DynamicPage {
     const rawContent = this.page()?.content;
     if (!rawContent) return null;
 
-    return rawContent
-      .replaceAll('{{kitchenUrl}}', this.kitchenUrl)
-      .replaceAll('&#123;&#123;kitchenUrl&#125;&#125;', this.kitchenUrl)
-      .replaceAll('%7B%7BkitchenUrl%7D%7D', this.kitchenUrl)
-      .replace(
-        /(<a\b[^>]*\bhref=["'])([^"']*)(["'][^>]*>[\s\S]*?Visit the Kitchen[\s\S]*?<\/a>)/gi,
-        `$1${this.kitchenUrl}$3`,
-      )
-      .replace(/<mat-icon([^>]*)>([^<]*)<\/mat-icon>/gi, (_, attrs: string, iconName: string) => {
+    return rawContent.replace(
+      /<mat-icon([^>]*)>([^<]*)<\/mat-icon>/gi,
+      (_, attrs: string, iconName: string) => {
         const classMatch = /class=["']([^"']*)["']/i.exec(attrs);
         const extraClasses = classMatch ? ` ${classMatch[1]}` : '';
         return `<span class="material-icons${extraClasses}">${iconName}</span>`;
-      });
+      },
+    );
   });
 
   protected readonly safeContent = useOptimizedContent(this.normalizedContent);

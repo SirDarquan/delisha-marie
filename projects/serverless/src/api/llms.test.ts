@@ -554,6 +554,62 @@ describe('llms endpoint', () => {
       expect(htmlToMarkdown(['valid note', 12345, null, false])).toBe('valid note');
     });
 
+    it('htmlToMarkdown should strip material-icons, material-symbols, and mat-icon elements without leaking icon names', () => {
+      const html = `
+        <h2><span class="material-icons !text-3xl">restaurant</span> The Culinary Journey</h2>
+        <p><span class="material-icons-outlined">spa</span> Crafted with <em>care</em> and <i class="material-icons">favorite</i> <i>love</i>.</p>
+        <p><mat-icon class="!text-3xl">local_dining</mat-icon> <span class='material-symbols-rounded'>auto_awesome</span> Fresh ingredients daily.</p>
+        <p><a href="/kitchen"><span class="material-icons">arrow_forward</span> Visit the Kitchen</a></p>
+        <ul><li><span class="material-icons text-sm">check_circle</span> Tested recipes</li></ul>
+      `;
+
+      const md = htmlToMarkdown(html);
+      expect(md).toContain('## The Culinary Journey');
+      expect(md).toContain('*care*');
+      expect(md).toContain('*love*');
+      expect(md).toContain('Fresh ingredients daily.');
+      expect(md).toContain('[Visit the Kitchen](/kitchen)');
+      expect(md).toContain('- Tested recipes');
+      expect(md).not.toContain('restaurant');
+      expect(md).not.toContain('spa');
+      expect(md).not.toContain('favorite');
+      expect(md).not.toContain('local_dining');
+      expect(md).not.toContain('auto_awesome');
+      expect(md).not.toContain('arrow_forward');
+      expect(md).not.toContain('check_circle');
+
+      const homeTxt = generateLlmsTxt(
+        'https://example.com',
+        [],
+        [
+          {
+            title: 'Story',
+            slug: 'home:story',
+            description: '<span class="material-icons">star</span> Brand story.',
+            content: '<p><span class="material-icons">eco</span> Rooted in tradition.</p>',
+          },
+        ],
+      );
+      expect(homeTxt).toContain('- [Story](https://example.com/story): Brand story.');
+      expect(homeTxt).not.toContain('star');
+
+      const homeFull = generateLlmsFullTxt(
+        'https://example.com',
+        [],
+        [
+          {
+            title: 'Story',
+            slug: 'home:story',
+            description: '<span class="material-icons">star</span> Brand story.',
+            content: '<p><span class="material-icons">eco</span> Rooted in tradition.</p>',
+          },
+        ],
+      );
+      expect(homeFull).toContain('Rooted in tradition.');
+      expect(homeFull).not.toContain('eco');
+      expect(homeFull).not.toContain('star');
+    });
+
     it('normalizeRootUrl, stripPagePrefix, and resolvePageUrl should normalize unified URLs', () => {
       expect(normalizeRootUrl('https://delishamarie.com/kitchen')).toBe('https://delishamarie.com');
       expect(normalizeRootUrl('https://delishamarie.com/kitchen/')).toBe(

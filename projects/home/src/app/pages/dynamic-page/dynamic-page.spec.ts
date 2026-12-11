@@ -65,7 +65,7 @@ describe('DynamicPage (home)', () => {
           <h3>Kitchen Mastery</h3>
         </div>
         <section>
-          <a href="{{kitchenUrl}}">Visit the Kitchen</a>
+          <a href="/kitchen">Visit the Kitchen</a>
         </section>
       `,
     };
@@ -88,17 +88,17 @@ describe('DynamicPage (home)', () => {
 
     const ctaLink = compiled.querySelector('section a');
     expect(ctaLink).toBeTruthy();
-    expect(ctaLink?.getAttribute('href')).toBe(component.kitchenUrl);
+    expect(ctaLink?.getAttribute('href')).toBe('/kitchen');
     expect(ctaLink?.textContent).toContain('Visit the Kitchen');
   });
 
-  it('should load a page when slug is provided via route data and transform mat-icon and kitchenUrl placeholders', async () => {
+  it('should load a page when slug is provided via route data and transform mat-icon placeholders', async () => {
     const mockPage: Page = {
       id: '2',
       title: 'Custom Home Page',
       slug: 'home:custom',
       content:
-        '<p>Welcome</p><mat-icon class="!text-3xl">spa</mat-icon><mat-icon>star</mat-icon><a href="{{kitchenUrl}}">Go</a>',
+        '<p>Welcome</p><mat-icon class="!text-3xl">spa</mat-icon><mat-icon>star</mat-icon><a href="/kitchen">Go</a>',
       updated_at: '2026-10-25',
     };
     mockPagesService.getPage.mockResolvedValue(mockPage);
@@ -112,7 +112,7 @@ describe('DynamicPage (home)', () => {
     expect(mockPagesService.getPage).toHaveBeenCalledWith('custom', 'home');
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.innerHTML).toContain('material-icons !text-3xl');
-    expect(compiled.innerHTML).toContain(component.kitchenUrl);
+    expect(compiled.innerHTML).toContain('/kitchen');
   });
 
   it('should render sidebar and use kitchen namespace when route data enables showSidebar', async () => {

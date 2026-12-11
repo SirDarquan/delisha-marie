@@ -11,7 +11,7 @@ describe('Dynamic Page View & Resolution', () => {
         description: 'Culinary journey, handcrafted recipes, and love for home-cooked food.',
         content: `
           <p>Delisha Marie is a passionate cook and creator.</p>
-          <p>Visit the kitchen for new recipes: <a href="{{kitchenUrl}}">Visit the Kitchen</a></p>
+          <p>Visit the kitchen for new recipes: <a href="/kitchen">Visit the Kitchen</a></p>
         `,
         updated_at: new Date().toISOString(),
       },
@@ -27,10 +27,7 @@ describe('Dynamic Page View & Resolution', () => {
       .should('be.visible');
 
     cy.get('.story').should('contain.text', 'Delisha Marie is a passionate cook and creator.');
-    cy.get('.story a')
-      .contains('Visit the Kitchen')
-      .should('have.attr', 'href')
-      .and('not.include', '{{kitchenUrl}}');
+    cy.get('.story a').contains('Visit the Kitchen').should('have.attr', 'href', '/kitchen');
   });
 
   it('visit non-existent slug with 404 response → displays Page Not Found fallback state', () => {
