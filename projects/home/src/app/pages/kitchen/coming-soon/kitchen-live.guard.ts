@@ -1,8 +1,8 @@
 import { PartialMatchRouteSnapshot } from '@angular/router';
 import { type AppEnvironment, getAppBaseUrl, getAppEnvironment } from '@dm/library';
 
-// January 6, 2027 10:00:00 AM Panama time (UTC-5) -> 15:00:00 UTC
-export const KITCHEN_RELEASE_TIMESTAMP = new Date('2027-01-06T10:00:00-05:00').getTime();
+// March 3, 2027 10:00:00 AM Panama time (UTC-5) -> 15:00:00 UTC
+export const KITCHEN_RELEASE_TIMESTAMP = new Date('2027-03-03T10:00:00-05:00').getTime();
 
 export interface TimeSyncState {
   initialServerTime: number;

@@ -60,13 +60,13 @@ export const COMING_SOON_TITLE = "Coming Soon | Delisha Marie's Kitchen";
         <p
           class="text-base sm:text-lg text-[var(--mat-sys-on-surface-variant)] max-w-xl mx-auto mb-10 leading-relaxed">
           We are crafting an elevated culinary collection with handcrafted recipes, pairing guides,
-          and kitchen stories. Doors unlock January 6, 2027 at 10:00 AM.
+          and kitchen stories. Doors unlock March 3, 2027 at 10:00 AM.
         </p>
 
         @if (!countdown().isReleased) {
           <!-- Screen reader announcement (avoids repetitive per-second vocalization) -->
           <p class="sr-only" aria-live="polite">
-            The Kitchen opens on January 6, 2027 at 10:00 AM. {{ countdown().days }} days,
+            The Kitchen opens on March 3, 2027 at 10:00 AM. {{ countdown().days }} days,
             {{ countdown().hours }} hours, and {{ countdown().minutes }} minutes remaining.
           </p>
 

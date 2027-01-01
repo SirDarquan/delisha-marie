@@ -21,8 +21,8 @@ describe('coming-soon', () => {
     vi.useRealTimers();
   });
 
-  it('should define KITCHEN_RELEASE_TIMESTAMP as Jan 6, 2027 10:00 AM Panama time (UTC-5)', () => {
-    expect(KITCHEN_RELEASE_TIMESTAMP).toBe(new Date('2027-01-06T10:00:00-05:00').getTime());
+  it('should define KITCHEN_RELEASE_TIMESTAMP as Mar 3, 2027 10:00 AM Panama time (UTC-5)', () => {
+    expect(KITCHEN_RELEASE_TIMESTAMP).toBe(new Date('2027-03-03T10:00:00-05:00').getTime());
   });
 
   describe('syncServerTime', () => {
@@ -123,7 +123,7 @@ describe('coming-soon', () => {
   describe('isKitchenReleased', () => {
     it('should return true when server date is at or after release date', async () => {
       const mockFetch = vi.fn().mockResolvedValue({
-        headers: new Headers({ date: 'Wed, 06 Jan 2027 15:00:00 GMT' }),
+        headers: new Headers({ date: 'Wed, 03 Mar 2027 15:00:00 GMT' }),
       } as Response);
 
       const result = await isKitchenReleased(mockFetch as unknown as typeof fetch);
@@ -132,7 +132,7 @@ describe('coming-soon', () => {
 
     it('should return false when server date is before release date', async () => {
       const mockFetch = vi.fn().mockResolvedValue({
-        headers: new Headers({ date: 'Wed, 06 Jan 2027 14:59:59 GMT' }),
+        headers: new Headers({ date: 'Wed, 03 Mar 2027 14:59:59 GMT' }),
       } as Response);
 
       const result = await isKitchenReleased(mockFetch as unknown as typeof fetch);
@@ -194,7 +194,7 @@ describe('coming-soon', () => {
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'delishamarie.com';
 
       const mockFetch = vi.fn().mockResolvedValue({
-        headers: new Headers({ date: 'Wed, 06 Jan 2027 09:00:00 GMT' }),
+        headers: new Headers({ date: 'Wed, 03 Mar 2027 09:00:00 GMT' }),
       } as Response);
 
       const result = await isLive(mockFetch as unknown as typeof fetch);
@@ -214,7 +214,7 @@ describe('coming-soon', () => {
       process.env['VERCEL_PROJECT_PRODUCTION_URL'] = 'delishamarie.com';
 
       const mockFetch = vi.fn().mockResolvedValue({
-        headers: new Headers({ date: 'Wed, 06 Jan 2027 15:00:01 GMT' }),
+        headers: new Headers({ date: 'Wed, 03 Mar 2027 15:00:01 GMT' }),
       } as Response);
 
       const result = await isLive(mockFetch as unknown as typeof fetch);
@@ -229,7 +229,7 @@ describe('coming-soon', () => {
       const mockFetchPreview = vi.fn().mockResolvedValue({
         headers: new Headers({
           'x-app-environment': 'preview',
-          date: 'Wed, 06 Jan 2027 09:00:00 GMT',
+          date: 'Wed, 03 Mar 2027 09:00:00 GMT',
         }),
       } as Response);
 
@@ -246,7 +246,7 @@ describe('coming-soon', () => {
       const mockFetch = vi.fn().mockResolvedValue({
         headers: new Headers({
           'x-app-environment': 'live',
-          date: 'Wed, 06 Jan 2027 15:00:01 GMT',
+          date: 'Wed, 03 Mar 2027 15:00:01 GMT',
         }),
       } as Response);
 
@@ -258,7 +258,7 @@ describe('coming-soon', () => {
       const mockFetch = vi.fn().mockResolvedValue({
         headers: new Headers({
           'x-app-environment': 'live',
-          date: 'Wed, 06 Jan 2027 09:00:00 GMT',
+          date: 'Wed, 03 Mar 2027 09:00:00 GMT',
         }),
       } as Response);
 
@@ -287,7 +287,7 @@ describe('coming-soon', () => {
         headers: new Headers({
           'x-app-environment': 'live',
           'x-kitchen-allowed-ip': 'true',
-          date: 'Wed, 06 Jan 2027 09:00:00 GMT',
+          date: 'Wed, 03 Mar 2027 09:00:00 GMT',
         }),
       } as Response);
 
@@ -325,7 +325,7 @@ describe('coming-soon', () => {
       const mockFetch = vi.fn().mockResolvedValue({
         headers: new Headers({
           'x-app-environment': 'live',
-          date: 'Wed, 06 Jan 2027 09:00:00 GMT',
+          date: 'Wed, 03 Mar 2027 09:00:00 GMT',
         }),
       } as Response);
 
@@ -458,7 +458,7 @@ describe('coming-soon', () => {
       // Check screen reader accessible element
       const srText = compiled.querySelector('.sr-only');
       expect(srText).toBeTruthy();
-      expect(srText?.textContent).toContain('January 6, 2027 at 10:00 AM');
+      expect(srText?.textContent).toContain('March 3, 2027 at 10:00 AM');
       expect(srText?.textContent).toContain('67 days');
       expect(srText?.textContent).toContain('7 hours');
       expect(srText?.textContent).toContain('5 minutes');
